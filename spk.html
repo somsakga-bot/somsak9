@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2545">
+<title>เวร ศปก. ภ.จว.ปราจีนบุรี</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0b2545; --navy2:#13315c; --gold:#e0b43c; --bg:#eef2f7; --card:#fff; --ink:#1b2430; --muted:#64748b; --line:#dbe3ee;
+  --r1:#a3162c; --r2:#c2570c; --r3:#1d4ed8; --r4:#15803d; --r5:#7e22ce;
+  --today:#15803d; --tomorrow:#c2570c; --all:#13315c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:'Sarabun',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;min-height:100vh}
+.wrap{max-width:600px;margin:0 auto;padding:0 12px}
+button,input,select,textarea{font-family:inherit;font-size:16px}
+button{cursor:pointer}
+
+/* ---------- Header ---------- */
+.hdr{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,#1e4b85 100%);color:#fff;border-bottom:4px solid var(--gold);position:relative}
+.hdr .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:12px}
+.logo{width:54px;height:54px;border-radius:50%;flex:0 0 54px;background:radial-gradient(circle at 35% 30%,#ffe9a8,var(--gold) 60%,#a77d12);display:flex;align-items:center;justify-content:center;color:var(--navy);font-weight:800;font-size:15px;border:2px solid #fff3;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:cover}
+.ttl{flex:1;min-width:0}
+.ttl h1{margin:0;font-size:21px;font-weight:800;letter-spacing:.2px;line-height:1.25}
+.ttl .sub{font-size:13.5px;color:#d6e2f3;margin-top:2px}
+.clock{font-size:13px;color:var(--gold);font-weight:600}
+.adm-btn{background:#ffffff1a;border:1px solid #ffffff40;color:#fff;border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.2;white-space:nowrap}
+.adm-btn.on{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:700}
+
+/* ---------- Tabs ---------- */
+.tabs{position:sticky;top:0;z-index:20;background:#fff;box-shadow:0 2px 8px #0b254522}
+.tabs .wrap{display:flex;gap:6px;padding-top:8px;padding-bottom:8px;overflow-x:auto}
+.tab{flex:1;min-width:0;border:0;border-radius:12px;padding:9px 4px;background:#f1f5f9;color:#334155;font-weight:700;font-size:14.5px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tab .ic{font-size:19px}
+.tab.active[data-v=all]{background:var(--all);color:#fff}
+.tab.active[data-v=today]{background:var(--today);color:#fff}
+.tab.active[data-v=tomorrow]{background:var(--tomorrow);color:#fff}
+.tab.active[data-v=admin]{background:var(--gold);color:var(--navy)}
+.tab.admin-only{display:none}
+body.is-admin .tab.admin-only{display:flex}
+
+main{padding:14px 0 30px}
+.back{display:flex;margin-left:auto;width:max-content;align-items:center;gap:6px;border:0;background:#fff;color:var(--navy2);font-weight:800;font-size:15px;padding:8px 14px 8px 10px;border-radius:12px;box-shadow:0 1px 6px #0b254522;margin-bottom:12px;margin-left:auto}
+.home{color:#fff;text-decoration:none;display:block;text-align:center;margin-bottom:6px}
+.back:active{transform:scale(.97)}
+.view{display:none}
+.view.active{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- Common ---------- */
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.btn{border:0;border-radius:11px;padding:10px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#fff;background:var(--navy2)}
+.btn.sm{padding:6px 10px;font-size:14px;border-radius:9px}
+.btn.green{background:var(--today)} .btn.orange{background:var(--tomorrow)} .btn.red{background:#b91c1c}
+.btn.gold{background:var(--gold);color:var(--navy)} .btn.ghost{background:#e2e8f0;color:#1e293b}
+.btn.line{background:#06c755}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5}
+.section-title{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;margin:2px 0 10px}
+.section-title .pill{font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:99px;color:#fff}
+.card{background:var(--card);border-radius:16px;box-shadow:0 2px 10px #0b254514;overflow:hidden;margin-bottom:12px}
+.muted{color:var(--muted)}
+.empty{text-align:center;padding:34px 16px;color:var(--muted)}
+.empty .big{font-size:42px}
+.status{font-size:12.5px;color:var(--muted);text-align:center;margin-top:6px}
+
+/* ---------- Duty detail card (today / tomorrow) ---------- */
+.dhead{padding:14px 16px;color:#fff}
+.dhead.today{background:linear-gradient(120deg,#0f6b33,var(--today))}
+.dhead.tomorrow{background:linear-gradient(120deg,#9a4208,var(--tomorrow))}
+.dhead .lbl{font-size:13.5px;opacity:.9}
+.dhead .dt{font-size:20px;font-weight:800;line-height:1.3}
+.role{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--line);align-items:center}
+.role:first-of-type{border-top:0}
+.rnum{flex:0 0 34px;height:34px;border-radius:10px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:16px}
+.rbody{flex:1;min-width:0}
+.rlabel{font-size:13.5px;font-weight:700}
+.rname{font-size:17.5px;font-weight:700;color:#0f172a;word-break:break-word}
+.rname.none{color:#94a3b8;font-weight:500;font-size:15px}
+.call{flex:0 0 auto;text-decoration:none;color:#fff;border-radius:11px;padding:8px 11px;font-weight:700;font-size:14px;white-space:nowrap}
+.rphone{font-size:14.5px;color:#334155}
+.note-row{padding:10px 14px;background:#fffbeb;border-top:1px solid #fde68a;font-size:14.5px}
+
+.copybox{background:#0f172a;color:#e2e8f0;border-radius:14px;padding:14px;white-space:pre-wrap;font-family:'Sarabun',sans-serif;font-size:15px;line-height:1.6;margin:0 0 10px;max-height:420px;overflow:auto}
+
+/* ---------- List (all) ---------- */
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.filters input,.filters select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.filters .full{grid-column:1/-1}
+.chk{display:flex;align-items:center;gap:6px;font-size:14.5px;color:#334155}
+.li{background:#fff;border-radius:14px;margin-bottom:10px;box-shadow:0 1px 6px #0b254512;overflow:hidden;border-left:6px solid var(--all)}
+.li.is-today{border-left-color:var(--today);box-shadow:0 0 0 2px var(--today)}
+.li.is-tomorrow{border-left-color:var(--tomorrow);box-shadow:0 0 0 2px var(--tomorrow)}
+.li.past{opacity:.62}
+.li-h{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#f8fafc;border-bottom:1px solid var(--line)}
+.li-h .d{font-weight:800;flex:1;font-size:15.5px}
+.badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff}
+.li-b{padding:6px 12px 9px}
+.li-r{display:grid;grid-template-columns:12px 1fr;gap:8px;padding:3px 0;font-size:14.5px;align-items:start}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:7px}
+.li-r .k{font-size:12.5px;font-weight:700}
+.li-r .v{color:#0f172a}
+.li-r .v a{color:#1d4ed8;text-decoration:none;white-space:nowrap}
+.li-act{display:none;gap:6px;padding:0 12px 10px;justify-content:flex-end}
+body.is-admin .li-act{display:flex}
+.month-h{font-weight:800;color:var(--navy2);margin:16px 2px 8px;font-size:16px;border-bottom:2px solid var(--gold);padding-bottom:3px}
+
+/* ---------- Admin ---------- */
+.panel{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 10px #0b254514;margin-bottom:14px}
+.panel h3{margin:0 0 8px;font-size:17px}
+.drop{border:2px dashed #94a3b8;border-radius:14px;padding:18px 12px;text-align:center;background:#f8fafc;cursor:pointer}
+.drop.drag{border-color:var(--navy2);background:#e0ebff}
+.drop input{display:none}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;resize:vertical}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.pv{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.pv.off{opacity:.45}
+.pv-h{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f1f5f9;flex-wrap:wrap}
+.pv-h input[type=date]{padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.pv-h .warn{font-size:12.5px;color:#b45309;font-weight:700}
+.pv-h .err{font-size:12.5px;color:#b91c1c;font-weight:700}
+.pv-b{padding:8px 10px}
+.fr{margin-bottom:8px}
+.fr label{display:block;font-size:13px;font-weight:700;margin-bottom:3px}
+.fr .two{display:grid;grid-template-columns:1fr 128px;gap:6px}
+.fr input,.fr textarea{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.fr input:focus,textarea:focus,.filters input:focus{outline:2px solid #93c5fd;border-color:#93c5fd}
+
+/* ---------- Modal ---------- */
+.modal{position:fixed;inset:0;background:#0f172a99;display:none;align-items:flex-end;justify-content:center;z-index:50;padding:0}
+.modal.show{display:flex}
+.mbox{background:#fff;width:100%;max-width:600px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px 20px}
+@media(min-width:640px){.modal{align-items:center}.mbox{border-radius:18px}}
+.mbox h3{margin:0 0 12px;font-size:18px}
+.pass{width:100%;padding:12px;font-size:22px;text-align:center;letter-spacing:8px;border:1px solid var(--line);border-radius:12px}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:12px;z-index:70;transition:.3s;font-weight:600;max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.loading{position:fixed;inset:0;background:#ffffffb3;display:none;align-items:center;justify-content:center;z-index:60;flex-direction:column;gap:10px;font-weight:700;color:var(--navy2)}
+.loading.show{display:flex}
+.spin{width:42px;height:42px;border:5px solid #cbd5e1;border-top-color:var(--navy2);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.cfg-warn{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;padding:10px 12px;border-radius:12px;margin-bottom:12px;font-size:14.5px;display:none}
+
+footer{background:var(--navy);color:#cbd5e1;text-align:center;font-size:13px;padding:14px 10px;border-top:3px solid var(--gold)}
+
+/* ---------- Print ---------- */
+#printArea{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;font-family:'Sarabun',sans-serif;color:#000;font-size:14pt}
+  .p-title{text-align:center;font-weight:800;font-size:18pt;margin:0}
+  .p-sub{text-align:center;font-size:14pt;margin:2px 0 12px}
+  .p-tbl{width:100%;border-collapse:collapse;font-size:10.5pt}
+  .p-tbl th,.p-tbl td{border:1px solid #444;padding:4px 5px;vertical-align:top}
+  .p-tbl th{background:#e5e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .p-tbl tr{page-break-inside:avoid}
+  .p-day td{padding:8px 10px;font-size:14pt}
+  .p-day td:first-child{width:45%;font-weight:700}
+  .p-foot{margin-top:14px;font-size:10pt;text-align:right;color:#444}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <div class="logo" id="logo">ศปก.</div>
+    <div class="ttl">
+      <h1>เวร ศปก. ภ.จว.ปราจีนบุรี</h1>
+      <div class="sub" id="todayTxt">&nbsp;</div>
+      <div class="clock" id="clock">&nbsp;</div>
+    </div>
+    <div><a class="adm-btn home" href="index.html">🏠 หน้าหลัก</a>
+    <button class="adm-btn" id="admBtn" onclick="adminToggle()">🔒 แอดมิน</button></div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="wrap">
+    <button class="tab" data-v="today" onclick="go('today')"><span class="ic">🟢</span>เวรวันนี้</button>
+    <button class="tab" data-v="all" onclick="go('all')"><span class="ic">📋</span>ตารางเวร ศปก.</button>
+    <button class="tab" data-v="tomorrow" onclick="go('tomorrow')"><span class="ic">🟠</span>เวรวันพรุ่งนี้</button>
+    <button class="tab admin-only" data-v="admin" onclick="go('admin')"><span class="ic">⚙️</span>จัดการข้อมูล</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div class="cfg-warn" id="cfgWarn">⚠️ ยังไม่ได้ตั้งค่า <b>API_URL</b> ในไฟล์ index.html — ให้นำ URL ของ Apps Script Web App (ลงท้าย /exec) มาใส่ก่อนใช้งาน</div>
+
+  <!-- 1) ตารางเวรทั้งหมด -->
+  <section class="view" id="v-all">
+    <button class="back" onclick="goBack()">⬅️ ย้อนกลับ</button>
+    <div class="section-title">📋 รายการตารางเวร ศปก. <span class="pill" style="background:var(--all)" id="allCount">0</span></div>
+    <div class="filters">
+      <select id="fMonth" onchange="renderAll()"></select>
+      <input id="fSearch" type="search" placeholder="🔎 ค้นหาชื่อ / เบอร์" oninput="renderAll()">
+      <label class="chk full"><input type="checkbox" id="fPast" onchange="renderAll()"> แสดงวันที่ผ่านมาแล้ว</label>
+    </div>
+    <div class="bar">
+      <button class="btn" onclick="printAll()">🖨️ พิมพ์ตารางเวร</button>
+      <button class="btn ghost" onclick="load(true)">🔄 อัปเดต</button>
+    </div>
+    <div id="allList"></div>
+  </section>
+
+  <!-- 2) วันนี้ -->
+  <section class="view" id="v-today">
+    <a class="back" href="index.html" style="text-decoration:none">⬅️ ย้อนกลับ</a>
+    <div id="todayBox"></div>
+    <div class="bar">
+      <button class="btn green" onclick="copyDay(0)">📋 คัดลอกข้อความ</button>
+      <button class="btn" onclick="printDay(0)">🖨️ พิมพ์</button>
+      <button class="btn line share-btn" onclick="shareDay(0)">📤 แชร์</button>
+    </div>
+  </section>
+
+  <!-- 3) พรุ่งนี้ -->
+  <section class="view" id="v-tomorrow">
+    <button class="back" onclick="goBack()">⬅️ ย้อนกลับ</button>
+    <div id="tomorrowBox"></div>
+    <div class="section-title" style="margin-top:6px">📝 ข้อความสำหรับส่งต่อ</div>
+    <pre class="copybox" id="tmrText"></pre>
+    <div class="bar">
+      <button class="btn orange block" onclick="copyDay(1)" style="font-size:18px;padding:13px">📋 คัดลอกข้อความ</button>
+      <button class="btn line share-btn" onclick="shareDay(1)" style="flex:1">📤 แชร์ (LINE ฯลฯ)</button>
+      <button class="btn" onclick="printDay(1)" style="flex:1">🖨️ พิมพ์</button>
+    </div>
+  </section>
+
+  <!-- 4) จัดการข้อมูล (แอดมิน) -->
+  <section class="view" id="v-admin">
+    <button class="back" onclick="goBack()">⬅️ ย้อนกลับ</button>
+    <div class="panel">
+      <h3>📥 นำเข้าข้อมูลจากไฟล์</h3>
+      <label class="drop" id="drop">
+        <input type="file" id="fileIn" accept=".xlsx,.xls,.csv,.docx,.pdf,.txt" multiple>
+        <div style="font-size:34px">📄</div>
+        <div><b>แตะเพื่อเลือกไฟล์</b> หรือลากไฟล์มาวาง</div>
+        <div class="hint">รองรับ Excel (.xlsx .xls .csv) • Word (.docx) • PDF</div>
+      </label>
+      <div style="margin-top:10px">
+        <label style="font-weight:700;font-size:14px">หรือวางข้อความ / คัดลอกตารางจาก Excel มาวาง</label>
+        <textarea id="pasteIn" placeholder="เช่น&#10;22 ธ.ค. 69&#10;เวรอำนวยการชั้นผู้ใหญ่ พ.ต.อ.สมชาย ใจดี 081-234-5678&#10;..."></textarea>
+        <button class="btn sm" style="margin-top:6px" onclick="parsePaste()">อ่านข้อความ</button>
+      </div>
+      <div class="hint">ระบบจะอ่านข้อมูลแล้วแสดงให้ตรวจ/แก้ไขก่อนบันทึก • ไฟล์ Word แบบเก่า (.doc) ให้บันทึกเป็น .docx หรือ PDF ก่อน</div>
+    </div>
+
+    <div class="panel" id="pvPanel" style="display:none">
+      <h3>🔍 ตรวจสอบก่อนบันทึก <span class="muted" id="pvCount" style="font-size:14px"></span></h3>
+      <div id="pvList"></div>
+      <div class="bar" style="margin:6px 0 0">
+        <button class="btn green" style="flex:2" onclick="saveImport()">💾 บันทึกลงระบบ</button>
+        <button class="btn ghost" style="flex:1" onclick="clearImport()">ล้าง</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>✏️ เพิ่ม / แก้ไขทีละวัน</h3>
+      <div class="bar" style="margin:0">
+        <button class="btn gold" onclick="openEdit()">➕ เพิ่มเวรรายวัน</button>
+        <button class="btn ghost" onclick="go('all')">แก้ไข/ลบ จากตารางเวร</button>
+      </div>
+      <div class="hint">ในหน้า "ตารางเวร ศปก." ขณะเป็นแอดมิน จะมีปุ่ม ✏️ แก้ไข และ 🗑️ ลบ ในแต่ละวัน</div>
+    </div>
+
+    <div class="bar">
+      <a class="btn ghost" id="sheetLink" target="_blank" rel="noopener">📊 เปิด Google Sheet</a>
+      <button class="btn red" onclick="logout()">ออกจากระบบแอดมิน</button>
+    </div>
+  </section>
+
+  <div class="status" id="status"></div>
+</main>
+
+<footer>เวร ศปก. ภ.จว.ปราจีนบุรี</footer>
+
+<!-- Login -->
+<div class="modal" id="mLogin" onclick="if(event.target===this)closeM('mLogin')">
+  <div class="mbox" style="max-width:380px">
+    <h3>🔒 เข้าสู่ระบบแอดมิน</h3>
+    <input class="pass" id="passIn" type="password" inputmode="numeric" maxlength="12" placeholder="••••" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="bar" style="margin-top:12px">
+      <button class="btn gold" style="flex:1" onclick="doLogin()">เข้าสู่ระบบ</button>
+      <button class="btn ghost" onclick="closeM('mLogin')">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit -->
+<div class="modal" id="mEdit" onclick="if(event.target===this)closeM('mEdit')">
+  <div class="mbox">
+    <h3 id="eTitle">เพิ่มเวรรายวัน</h3>
+    <div class="fr"><label>1. วัน เดือน ปี</label><input type="date" id="eDate" onchange="document.getElementById('eDateTh').textContent=thaiDate(this.value)"><div class="hint" id="eDateTh"></div></div>
+    <div id="eRoles"></div>
+    <div class="fr"><label>หมายเหตุ</label><input id="eNote" placeholder="(ถ้ามี)"></div>
+    <div class="bar" style="margin-top:12px">
+      <button class="btn green" style="flex:2" onclick="saveEdit()">💾 บันทึก</button>
+      <button class="btn ghost" style="flex:1" onclick="closeM('mEdit')">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading" id="loading"><div class="spin"></div><div id="loadingTxt">กำลังโหลด...</div></div>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+/* ================== ตั้งค่า ================== */
+const API_URL  = 'https://script.google.com/macros/s/AKfycbxGBhQOyZUkAVhKxH2vYeAAnfWRVxO5DmlKrbK4CoydDPzGNPgxW21RSVeFKpI0-p1CPw/exec';
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbxGBhQOyZUkAVhKxH2vYeAAnfWRVxO5DmlKrbK4CoydDPzGNPgxW21RSVeFKpI0-p1CPw/exec';
+const LOGO_URL = '';            // ใส่ลิงก์ภาพโลโก้ (ถ้ามี) เช่น 'logo.png'
+const REFRESH_MS = 60 * 1000;   // อัปเดตข้อมูลทุก 1 นาที
+
+/*PARSER-START*/
+const ROLES = [
+  {label:'เวรอำนวยการชั้นผู้ใหญ่',        short:'เวรอำนวยการชั้นผู้ใหญ่',        color:'#a3162c'},
+  {label:'ผู้ช่วยเวรอำนวยการชั้นผู้ใหญ่',  short:'ผู้ช่วยเวรอำนวยการชั้นผู้ใหญ่',  color:'#c2570c'},
+  {label:'นายตำรวจเวรอำนวยการ',          short:'นายตำรวจเวรอำนวยการ',          color:'#1d4ed8'},
+  {label:'นายร้อยตำรวจเวร',              short:'นายร้อยตำรวจเวร',              color:'#15803d'},
+  {label:'เวรรักษาการณ์',                short:'เวรรักษาการณ์',                color:'#7e22ce'}
+];
+const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_MON_AB = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TH_DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+
+/* วันที่ตามเวลาประเทศไทย (offset = จำนวนวันบวกเพิ่ม) */
+function bkkISO(offset=0){ return new Date(Date.now()+7*3600e3+offset*864e5).toISOString().slice(0,10); }
+function thaiDate(iso, withDay=true){
+  const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return '';
+  const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+  return (withDay?'วัน'+TH_DAYS[d.getUTCDay()]+'ที่ ':'')+(+m[3])+' '+TH_MONTHS[+m[2]-1]+' '+(+m[1]+543);
+}
+function thaiDateShort(iso){
+  const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return '';
+  const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+  return TH_DAYS[d.getUTCDay()]+' '+(+m[3])+' '+TH_MON_AB[+m[2]-1]+' '+String(+m[1]+543).slice(-2);
+}
+function normDigits(s){ return String(s==null?'':s).replace(/[๐-๙]/g,c=>String(c.charCodeAt(0)-3664)); }
+function fmtPhone(s){
+  const d=String(s||'').replace(/\D/g,'');
+  if(/^0\d{9}$/.test(d)) return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
+  if(/^0\d{8}$/.test(d)) return d.slice(0,2)+'-'+d.slice(2,5)+'-'+d.slice(5);
+  return String(s||'').trim();
+}
+
+/* ---------- อ่านวันที่ ---------- */
+const MONTH_PATS = TH_MONTHS.map((full,i)=>{
+  const ab = TH_MON_AB[i].replace(/\./g,'').split('').map(c=>c+'\\.?\\s?').join('');
+  return {i, re:new RegExp('^(?:'+full+'|'+ab+')')};
+});
+const MONTH_ALT = TH_MONTHS.concat(TH_MON_AB.map(a=>a.replace(/\./g,'').split('').map(c=>c+'\\.?\\s?').join(''))).join('|');
+const RE_D_MON = new RegExp('(?<!\\d)(\\d{1,2})\\s*('+MONTH_ALT+')\\s*(?:(?:พ\\.\\s?ศ\\.|ค\\.\\s?ศ\\.)\\s*)?(\\d{4}|\\d{2}(?!\\d))?');
+function toYear(y){ y=+y; if(y<100) y+=2500; if(y>2400) y-=543; return y; }
+function mkDate(y,mo,d){
+  if(!(mo>=1&&mo<=12&&d>=1&&d<=31)) return '';
+  const dt=new Date(Date.UTC(y,mo-1,d)); if(dt.getUTCMonth()!==mo-1) return '';
+  return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+}
+function guessYear(mo){
+  const t=bkkISO(); let y=+t.slice(0,4); const cm=+t.slice(5,7);
+  if(mo-cm < -6) y++; else if(mo-cm > 6) y--;
+  return y;
+}
+function findDate(text){
+  const s=normDigits(text);
+  let m=s.match(/(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/);
+  if(m){ const iso=mkDate(toYear(m[1]),+m[2],+m[3]); if(iso) return {iso,index:m.index,len:m[0].length}; }
+  m=s.match(/(?<![\d\-])(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?![\d\-])/);
+  if(m){ const iso=mkDate(toYear(m[3]),+m[2],+m[1]); if(iso) return {iso,index:m.index,len:m[0].length}; }
+  m=s.match(RE_D_MON);
+  if(m){
+    const mp=MONTH_PATS.find(p=>p.re.test(m[2]));
+    if(mp){ const mo=mp.i+1; const y=m[3]?toYear(m[3]):guessYear(mo);
+      const iso=mkDate(y,mo,+m[1]); if(iso) return {iso,index:m.index,len:m[0].length}; }
+  }
+  return null;
+}
+
+/* ---------- อ่านตำแหน่งเวร ---------- */
+function detectRole(t){
+  const s=String(t||'').replace(/\s+/g,'');
+  if(/ผู้ช่วยเวร|ผช\.?เวร|ผู้ช่วย/.test(s)) return 1;
+  if(/ชั้นผู้ใหญ่|ชั้นผญ/.test(s)) return 0;
+  if(/นายตำรวจเวรอำนวยการ|นายตำรวจเวร|ตร\.เวรอำนวยการ/.test(s)) return 2;
+  if(/นายร้อยตำรวจเวร|นายร้อยเวร|ร้อยเวร|ร\.ต\.เวร/.test(s)) return 3;
+  if(/รักษาการณ์|รักษาการ|เวรยาม/.test(s)) return 4;
+  return -1;
+}
+
+/* ---------- อ่านชื่อ + เบอร์โทร ---------- */
+const RANK_SRC='(?:ว่าที่\\s?)?(?:พล\\.\\s?ต\\.\\s?[อทต]\\.?|[พร]\\.\\s?ต\\.\\s?[อทต]\\.?|จ\\.\\s?ส\\.\\s?ต\\.?|ด\\.\\s?ต\\.?|ส\\.\\s?ต\\.\\s?[อทต]\\.?|พลฯ|นางสาว|น\\.ส\\.|นาย(?!ตำรวจ|ร้อย|สิบ|ทหาร|ดาบ|อำเภอ|กอง|พล)|นาง(?!สาว))(?:\\s?หญิง)?';
+const NAME_TOK='[^\\s\\d,()\\/|:;]+';
+const RE_PERSON=new RegExp('('+RANK_SRC+')\\s*('+NAME_TOK+')(?:\\s+(?!โทร|เบอร์|Tel|tel)('+NAME_TOK+'))?','g');
+const RE_PHONE=/(?<!\d)0\d{1,2}[\s\-.]?\d{3}[\s\-.]?\d{3,4}(?!\d)/g;
+function extractPersons(line){
+  const s=normDigits(line);
+  const persons=[], phones=[];
+  let m; RE_PERSON.lastIndex=0;
+  while((m=RE_PERSON.exec(s))){
+    const rank=m[1].replace(/\s+/g,'').replace(/หญิง$/,'หญิง ');
+    persons.push({name:(rank+m[2]+(m[3]?' '+m[3]:'')).trim(), phone:'', idx:m.index});
+  }
+  RE_PHONE.lastIndex=0;
+  while((m=RE_PHONE.exec(s))) phones.push({ph:fmtPhone(m[0]), idx:m.index});
+  const orphan=[];
+  phones.forEach(ph=>{
+    let owner=null;
+    for(const p of persons){ if(p.idx<ph.idx && !p.phone) owner=p; }
+    if(!owner){ for(const p of persons){ if(p.idx<ph.idx) owner=p; } if(owner&&owner.phone) owner=null; }
+    if(owner) owner.phone=ph.ph; else orphan.push(ph.ph);
+  });
+  return {persons, orphan};
+}
+function cleanName(cell){
+  return normDigits(cell).replace(RE_PHONE,' ').replace(/โทร\.?|เบอร์โทร|เบอร์|tel\.?|:|\(|\)/gi,' ').replace(/\s+/g,' ').trim();
+}
+
+/* ---------- โครงสร้างข้อมูล ---------- */
+function newRec(date){ return {date:date||'', n:['','','','',''], p:['','','','',''], note:''}; }
+function isEmptyRec(r){ return r.n.every(x=>!x); }
+function nextEmpty(r,from){ for(let i=from;i<5;i++) if(!r.n[i]) return i; return -1; }
+function putPerson(r,slot,p){
+  if(slot<0||slot>4) return null;
+  if(r.n[slot] && slot===4){ r.n[slot]+=' / '+p.name; if(p.phone) r.p[slot]=r.p[slot]?r.p[slot]+' / '+p.phone:p.phone; }
+  else { r.n[slot]=p.name; r.p[slot]=p.phone||''; }
+  return {r,slot};
+}
+
+/* ---------- อ่านแบบข้อความทีละบรรทัด ---------- */
+function parseLines(lines){
+  const recs=[]; let cur=null, cursor=0, pendingRole=-1, last=null;
+  for(const raw of lines){
+    let line=normDigits(raw).replace(/\s+/g,' ').trim(); if(!line) continue;
+    const d=findDate(line);
+    if(d){
+      line=(line.slice(0,d.index)+' '+line.slice(d.index+d.len)).trim();
+      if(cur && !cur.date) cur.date=d.iso;
+      else { cur=recs.find(r=>r.date===d.iso); if(!cur){cur=newRec(d.iso); recs.push(cur);} }
+      cursor=0; pendingRole=-1;
+    }
+    const role=detectRole(line);
+    const {persons,orphan}=extractPersons(line);
+    if(orphan.length && last && !last.r.p[last.slot]) last.r.p[last.slot]=orphan[0];
+    if(!persons.length){
+      if(role>=0) pendingRole=role;
+      else if(!orphan.length && cur && line.length>1 && role<0 && !d && pendingRole>=0 && !/^[\d.\s]+$/.test(line)){
+        /* ชื่อไม่มียศ อยู่ใต้หัวข้อตำแหน่ง */
+        const nm=cleanName(line);
+        if(nm && nm.split(' ').length<=4){ last=putPerson(cur,pendingRole,{name:nm,phone:''}); cursor=pendingRole+1; pendingRole=-1; }
+      }
+      continue;
+    }
+    if(!cur){ cur=newRec(''); recs.push(cur); cursor=0; }
+    persons.forEach((p,i)=>{
+      let slot;
+      if(i===0 && role>=0) slot=role;
+      else if(i===0 && pendingRole>=0) slot=pendingRole;
+      else slot=nextEmpty(cur,cursor);
+      const res=putPerson(cur,slot,p);
+      if(res){ last=res; cursor=slot+1; }
+    });
+    pendingRole=-1;
+  }
+  return recs.filter(r=>!isEmptyRec(r));
+}
+
+/* ---------- อ่านแบบตาราง (Excel / ตารางใน Word / PDF) ---------- */
+function mapHeader(row){
+  const map={date:-1, role:[-1,-1,-1,-1,-1], phone:[-1,-1,-1,-1,-1], count:0};
+  let lastRole=-1;
+  row.forEach((c,i)=>{
+    const s=String(c||'').trim(); if(!s) return;
+    const r=detectRole(s);
+    if(r>=0 && map.role[r]<0){ map.role[r]=i; map.count++; lastRole=r; return; }
+    if(/โทร|เบอร์|tel|phone/i.test(s) && lastRole>=0 && map.phone[lastRole]<0){ map.phone[lastRole]=i; return; }
+    if(map.date<0 && /วัน|ว\/ด\/ป|ว\.ด\.ป|date/i.test(s)) map.date=i;
+  });
+  return map;
+}
+function parseTable(rows){
+  rows=rows.map(r=>r.map(c=>normDigits(c==null?'':String(c)).trim()));
+  let h=-1, map=null;
+  for(let i=0;i<Math.min(rows.length,20);i++){ const mp=mapHeader(rows[i]); if(mp.count>=2){h=i;map=mp;break;} }
+  if(h<0) return parseLines(rows.map(r=>r.filter(Boolean).join('   ')));
+
+  let start=h+1;
+  // หัวตารางแถวที่ 2 (เช่น "ยศ ชื่อ สกุล" | "เบอร์โทร")
+  if(rows[start] && rows[start].some(c=>/โทร|เบอร์/.test(c)) && !rows[start].some(c=>extractPersons(c).persons.length)){
+    rows[start].forEach((c,j)=>{
+      if(!/โทร|เบอร์/.test(c)) return;
+      let best=-1,bi=-1; map.role.forEach((ci,r)=>{ if(ci>=0&&ci<=j&&ci>bi){bi=ci;best=r;} });
+      if(best>=0 && map.phone[best]<0 && j!==map.role[best]) map.phone[best]=j;
+    });
+    start++;
+  }
+  const recs=[]; let prev=null;
+  for(let i=start;i<rows.length;i++){
+    const row=rows[i]; if(!row.some(Boolean)) continue;
+    let d=null;
+    if(map.date>=0 && row[map.date]) d=findDate(row[map.date]);
+    if(!d) d=findDate(row.join('  '));
+    const rec=newRec(d?d.iso:'');
+    let any=false, phonesOnly=true;
+    for(let r=0;r<5;r++){
+      const ci=map.role[r]; if(ci<0) continue;
+      const cell=row[ci]||'';
+      const ex=extractPersons(cell);
+      let name='', phone='';
+      if(ex.persons.length){ name=ex.persons.map(p=>p.name).join(' / '); phone=ex.persons.map(p=>p.phone).filter(Boolean).join(' / '); phonesOnly=false; }
+      else {
+        const nm=cleanName(cell); if(nm && !(d && findDate(nm))) { name=nm; phonesOnly=false; }
+        if(ex.orphan.length) phone=ex.orphan.join(' / ');
+      }
+      if(map.phone[r]>=0 && row[map.phone[r]]) phone=fmtPhone(row[map.phone[r]]);
+      if(name||phone){ rec.n[r]=name; rec.p[r]=phone; any=true; }
+    }
+    if(!any) continue;
+    if(!d && phonesOnly && prev){ for(let r=0;r<5;r++) if(rec.p[r] && !prev.p[r]) prev.p[r]=rec.p[r]; continue; }
+    if(!d && prev && !prev.date) { /* ต่อบรรทัด */ }
+    recs.push(rec); prev=rec;
+  }
+  return recs.filter(r=>!isEmptyRec(r));
+}
+
+function mergeRecs(list){
+  const out=[], by={};
+  list.forEach(r=>{
+    if(!r.date){ out.push(r); return; }
+    const ex=by[r.date];
+    if(!ex){ by[r.date]=r; out.push(r); return; }
+    for(let i=0;i<5;i++){ if(!ex.n[i]&&r.n[i]){ex.n[i]=r.n[i];ex.p[i]=r.p[i];} else if(ex.n[i]&&!ex.p[i]&&r.p[i]&&ex.n[i]===r.n[i]) ex.p[i]=r.p[i]; }
+  });
+  return out.sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1);
+}
+
+/* ---------- ข้อความสำหรับคัดลอก/ส่งต่อ ---------- */
+function buildDayText(rec, iso){
+  const L=[];
+  L.push('🚔 เวร ศปก. ภ.จว.ปราจีนบุรี');
+  L.push('ประจำ'+thaiDate(iso));
+  L.push('');
+  ROLES.forEach((R,i)=>{
+    L.push((i+1)+'. '+R.label);
+    L.push('   '+((rec&&rec.n[i])||'-'));
+    if(rec&&rec.p[i]) L.push('   โทร. '+rec.p[i]);
+    L.push('');
+  });
+  if(rec&&rec.note) L.push('หมายเหตุ: '+rec.note);
+  return L.join('\n').trim();
+}
+/*PARSER-END*/
+
+/* ================== สถานะ ================== */
+let records=[], view='', admin=false, PASS='', importRecs=[], lastLoad=0, curDay=bkkISO();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const apiReady=()=>/^https:\/\/script\.google(usercontent)?\.com\//.test(API_URL);
+
+function toast(t,ms=2200){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),ms); }
+function busy(on,t){ $('loading').classList.toggle('show',!!on); if(t) $('loadingTxt').textContent=t; }
+function openM(id){ $(id).classList.add('show'); }
+function closeM(id){ $(id).classList.remove('show'); }
+
+/* จัดรูปแบบข้อมูลจาก Google Sheet ให้ตรงกันเสมอ (วันที่เป็น ปี-เดือน-วัน, เบอร์โทรมี 0 นำหน้า) เพื่อให้ขึ้นในเวรวันนี้/พรุ่งนี้/ตารางเวร */
+function normDate(v){
+  const s=String(v==null?'':v).trim();
+  if(/^\d{4}-\d{2}-\d{2}T/.test(s)){ const t=new Date(s); if(!isNaN(t)){ const iso=new Date(t.getTime()+7*3600e3).toISOString().slice(0,10); return mkDate(toYear(iso.slice(0,4)),+iso.slice(5,7),+iso.slice(8)); } }
+  const d=findDate(s); return d?d.iso:'';
+}
+function normRecs(list){
+  const five=a=>[0,1,2,3,4].map(i=>String((a&&a[i])==null?'':a[i]).trim());
+  return (list||[]).map(r=>({id:String(r.id==null?'':r.id),date:normDate(r.date),n:five(r.n),
+    p:five(r.p).map(x=>fmtPhone(/^[689]\d{8}$/.test(x)?'0'+x:x)),note:String(r.note==null?'':r.note)}))
+    .filter(r=>r.date).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+
+/* ================== API ================== */
+async function apiGet(){
+  const r=await fetch(API_URL+'?action=list&t='+Date.now(),{cache:'no-store'});
+  return r.json();
+}
+async function apiPost(body){
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pass:PASS},body))});
+  return r.json();
+}
+
+async function load(manual){
+  if(!apiReady()){ $('cfgWarn').style.display='block'; renderAllViews(); return; }
+  if(manual) busy(true,'กำลังอัปเดตข้อมูล...');
+  try{
+    const res=await apiGet();
+    if(!res.ok) throw new Error(res.error||'โหลดข้อมูลไม่สำเร็จ');
+    records=normRecs(res.records); lastLoad=Date.now();
+    try{ localStorage.setItem('sapk_cache',JSON.stringify(records)); }catch(e){}
+    $('status').textContent='อัปเดตล่าสุด '+new Date().toLocaleTimeString('th-TH')+' น. • '+records.length+' รายการ';
+    renderAllViews();
+    if(manual) toast('✅ อัปเดตข้อมูลแล้ว');
+  }catch(err){
+    $('status').textContent='⚠️ เชื่อมต่อไม่ได้: '+err.message;
+    if(manual) toast('⚠️ '+err.message,3500);
+  }finally{ busy(false); }
+}
+
+/* ================== แสดงผล ================== */
+function recOf(iso){ return records.find(r=>r.date===iso)||null; }
+
+function renderAllViews(){
+  $('todayTxt').textContent='วันนี้ '+thaiDate(bkkISO());
+  renderAll(); renderDay(0); renderDay(1);
+}
+
+function dayCardHTML(rec, iso, kind){
+  let h=`<div class="card"><div class="dhead ${kind}"><div class="lbl">${kind==='today'?'🟢 ผู้เข้าเวรวันนี้':'🟠 ผู้เข้าเวรวันพรุ่งนี้'}</div><div class="dt">${esc(thaiDate(iso))}</div></div>`;
+  if(!rec){
+    return h+`<div class="empty"><div class="big">📭</div>ยังไม่มีข้อมูลเวรของ${kind==='today'?'วันนี้':'วันพรุ่งนี้'}</div></div>`;
+  }
+  ROLES.forEach((R,i)=>{
+    const nm=rec.n[i], ph=rec.p[i];
+    const tel=(ph||'').split('/')[0].replace(/\D/g,'');
+    h+=`<div class="role"><div class="rnum" style="background:${R.color}">${i+1}</div>
+      <div class="rbody"><div class="rlabel" style="color:${R.color}">${R.label}</div>
+      <div class="rname ${nm?'':'none'}">${nm?esc(nm):'— ไม่ระบุ —'}</div>
+      ${ph?`<div class="rphone">โทร. ${esc(ph)}</div>`:''}</div>
+      ${tel?`<a class="call" style="background:${R.color}" href="tel:${tel}">📞 โทร</a>`:''}</div>`;
+  });
+  if(rec.note) h+=`<div class="note-row">📌 ${esc(rec.note)}</div>`;
+  if(admin) h+=`<div class="bar" style="padding:0 12px 12px;margin:0;justify-content:flex-end"><button class="btn sm gold" onclick="openEdit('${esc(rec.id)}')">✏️ แก้ไข</button></div>`;
+  return h+'</div>';
+}
+function renderDay(off){
+  const iso=bkkISO(off), rec=recOf(iso);
+  if(off===0) $('todayBox').innerHTML=dayCardHTML(rec,iso,'today');
+  else { $('tomorrowBox').innerHTML=dayCardHTML(rec,iso,'tomorrow'); $('tmrText').textContent=buildDayText(rec,iso); }
+}
+
+function monthKey(iso){ return iso.slice(0,7); }
+function monthLabel(k){ const [y,m]=k.split('-'); return TH_MONTHS[+m-1]+' '+(+y+543); }
+
+function filteredAll(){
+  const today=bkkISO(), mon=$('fMonth').value, q=$('fSearch').value.trim().toLowerCase(), past=$('fPast').checked;
+  return records.filter(r=>{
+    if(mon && mon!=='*' && monthKey(r.date)!==mon) return false;
+    if(!past && (!mon||mon==='*') && r.date<today) return false;
+    if(q){ const hay=(r.n.join(' ')+' '+r.p.join(' ')+' '+r.note+' '+thaiDate(r.date)).toLowerCase(); if(!hay.includes(q)) return false; }
+    return true;
+  });
+}
+function renderAll(){
+  // ตัวเลือกเดือน
+  const sel=$('fMonth'), keep=sel.value;
+  const months=[...new Set(records.map(r=>monthKey(r.date)).filter(Boolean))].sort();
+  sel.innerHTML='<option value="">📅 ตั้งแต่วันนี้เป็นต้นไป</option><option value="*">📅 ทุกเดือน</option>'+months.map(k=>`<option value="${k}">${monthLabel(k)}</option>`).join('');
+  if([...sel.options].some(o=>o.value===keep)) sel.value=keep;
+
+  const list=filteredAll(), today=bkkISO(), tmr=bkkISO(1);
+  $('allCount').textContent=list.length+' วัน';
+  if(!list.length){ $('allList').innerHTML=`<div class="card empty"><div class="big">🗂️</div>${records.length?'ไม่พบรายการตามเงื่อนไข':'ยังไม่มีข้อมูลตารางเวร'}${admin?'<br><br><button class="btn gold" onclick="go(\'admin\')">📥 นำเข้าข้อมูล</button>':''}</div>`; return; }
+  let h='', lastM='';
+  list.forEach(r=>{
+    const mk=monthKey(r.date);
+    if(mk!==lastM){ h+=`<div class="month-h">${monthLabel(mk)}</div>`; lastM=mk; }
+    const cls=r.date===today?'is-today':r.date===tmr?'is-tomorrow':r.date<today?'past':'';
+    const badge=r.date===today?'<span class="badge" style="background:var(--today)">วันนี้</span>':r.date===tmr?'<span class="badge" style="background:var(--tomorrow)">พรุ่งนี้</span>':'';
+    h+=`<div class="li ${cls}"><div class="li-h"><span class="d">${esc(thaiDate(r.date))}</span>${badge}</div><div class="li-b">`;
+    ROLES.forEach((R,i)=>{
+      const ph=r.p[i], tel=(ph||'').split('/')[0].replace(/\D/g,'');
+      h+=`<div class="li-r"><span class="dot" style="background:${R.color}"></span><div><div class="k" style="color:${R.color}">${R.short}</div>
+        <div class="v">${r.n[i]?esc(r.n[i]):'<span class="muted">-</span>'}${ph?` • <a href="tel:${tel}">${esc(ph)}</a>`:''}</div></div></div>`;
+    });
+    if(r.note) h+=`<div class="li-r"><span></span><div class="muted" style="font-size:13.5px">📌 ${esc(r.note)}</div></div>`;
+    h+=`</div><div class="li-act"><button class="btn sm gold" onclick="openEdit('${esc(r.id)}')">✏️ แก้ไข</button><button class="btn sm red" onclick="delRec('${esc(r.id)}')">🗑️ ลบ</button></div></div>`;
+  });
+  $('allList').innerHTML=h;
+}
+
+/* ================== เมนู ================== */
+let navStack=[];
+function goBack(){ go(navStack.pop()||'today', true); }
+function go(v, isBack){
+  if(v==='admin' && !admin){ adminToggle(); return; }
+  if(!isBack && view && view!==v) navStack.push(view);
+  if(v==='today') navStack=[];
+  view=v;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ================== คัดลอก / แชร์ / พิมพ์ ================== */
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('✅ คัดลอกข้อความแล้ว นำไปวางส่งต่อได้เลย');
+}
+function copyDay(off){ const iso=bkkISO(off); copyText(buildDayText(recOf(iso),iso)); }
+async function shareDay(off){
+  const iso=bkkISO(off), t=buildDayText(recOf(iso),iso);
+  if(navigator.share){ try{ await navigator.share({text:t}); }catch(e){} }
+  else copyText(t);
+}
+function doPrint(html){
+  $('printArea').innerHTML=html+`<div class="p-foot">พิมพ์เมื่อ ${esc(thaiDate(bkkISO(),false))} เวลา ${new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น.</div>`;
+  setTimeout(()=>window.print(),150);
+}
+function printDay(off){
+  const iso=bkkISO(off), rec=recOf(iso);
+  let h=`<p class="p-title">เวร ศปก. ภ.จว.ปราจีนบุรี</p><p class="p-sub">ประจำ${esc(thaiDate(iso))}</p><table class="p-tbl p-day">`;
+  ROLES.forEach((R,i)=>{ h+=`<tr><td>${i+1}. ${R.label}</td><td>${rec&&rec.n[i]?esc(rec.n[i]):'-'}${rec&&rec.p[i]?'<br>โทร. '+esc(rec.p[i]):''}</td></tr>`; });
+  h+='</table>'; if(rec&&rec.note) h+=`<p>หมายเหตุ: ${esc(rec.note)}</p>`;
+  doPrint(h);
+}
+function printAll(){
+  const list=filteredAll();
+  if(!list.length){ toast('ไม่มีข้อมูลสำหรับพิมพ์'); return; }
+  const mon=$('fMonth').value;
+  const sub=mon&&mon!=='*'?'ประจำเดือน '+monthLabel(mon):'ตั้งแต่ '+thaiDate(list[0].date,false)+' ถึง '+thaiDate(list[list.length-1].date,false);
+  let h=`<p class="p-title">ตารางเวร ศปก. ภ.จว.ปราจีนบุรี</p><p class="p-sub">${esc(sub)}</p><table class="p-tbl"><thead><tr><th style="width:4%">ที่</th><th style="width:13%">วัน เดือน ปี</th>${ROLES.map(R=>`<th>${R.label}</th>`).join('')}</tr></thead><tbody>`;
+  list.forEach((r,k)=>{ h+=`<tr><td style="text-align:center">${k+1}</td><td>${esc(thaiDateShort(r.date))}</td>${r.n.map((n,i)=>`<td>${esc(n||'-')}${r.p[i]?'<br>'+esc(r.p[i]):''}</td>`).join('')}</tr>`; });
+  h+='</tbody></table>';
+  doPrint(h);
+}
+
+/* ================== แอดมิน ================== */
+function adminToggle(){
+  if(admin){ go('admin'); return; }
+  $('passIn').value=''; openM('mLogin'); setTimeout(()=>$('passIn').focus(),100);
+}
+async function doLogin(){
+  const p=$('passIn').value.trim(); if(!p) return;
+  if(!apiReady()){ toast('ยังไม่ได้ตั้งค่า API_URL'); return; }
+  busy(true,'กำลังตรวจสอบรหัส...');
+  try{
+    PASS=p; const res=await apiPost({action:'login'});
+    if(!res.ok) throw new Error(res.error);
+    setAdmin(true); closeM('mLogin'); toast('🔓 เข้าสู่ระบบแอดมินแล้ว'); go('admin');
+  }catch(err){ PASS=''; toast('❌ '+(err.message||'รหัสผ่านไม่ถูกต้อง'),3000); }
+  finally{ busy(false); }
+}
+function setAdmin(on){
+  admin=on; document.body.classList.toggle('is-admin',on);
+  $('admBtn').classList.toggle('on',on); $('admBtn').textContent=on?'🔓 แอดมิน':'🔒 แอดมิน';
+  try{ on?sessionStorage.setItem('sapk_p',PASS):sessionStorage.removeItem('sapk_p'); }catch(e){}
+  renderAllViews();
+}
+function logout(){ PASS=''; setAdmin(false); go('today'); toast('ออกจากระบบแอดมินแล้ว'); }
+
+/* ----- เพิ่ม/แก้ไข ----- */
+let editId='';
+function roleInputs(prefix,rec){
+  return ROLES.map((R,i)=>`<div class="fr"><label style="color:${R.color}">${i+2}. ${R.label}</label><div class="two">
+    <input id="${prefix}n${i}" placeholder="ยศ ชื่อ นามสกุล" value="${esc(rec?rec.n[i]:'')}">
+    <input id="${prefix}p${i}" placeholder="เบอร์โทร" inputmode="tel" value="${esc(rec?rec.p[i]:'')}"></div></div>`).join('');
+}
+function openEdit(id){
+  if(!admin){ adminToggle(); return; }
+  const rec=id?records.find(r=>r.id===id):null; editId=rec?rec.id:'';
+  $('eTitle').textContent=rec?'✏️ แก้ไขข้อมูลเวร':'➕ เพิ่มเวรรายวัน';
+  $('eDate').value=rec?rec.date:bkkISO(1);
+  $('eDateTh').textContent=thaiDate($('eDate').value);
+  $('eRoles').innerHTML=roleInputs('e',rec);
+  $('eNote').value=rec?rec.note:'';
+  openM('mEdit');
+}
+async function saveEdit(){
+  const date=$('eDate').value;
+  if(!date){ toast('กรุณาเลือกวันที่'); return; }
+  const rec={id:editId,date,n:[],p:[],note:$('eNote').value.trim()};
+  for(let i=0;i<5;i++){ rec.n.push($('en'+i).value.trim()); rec.p.push(fmtPhone($('ep'+i).value)); }
+  if(rec.n.every(x=>!x)){ toast('กรุณากรอกชื่อผู้เข้าเวรอย่างน้อย 1 ตำแหน่ง'); return; }
+  const dup=records.find(r=>r.date===date && r.id!==editId);
+  if(dup && !confirm('มีข้อมูลเวรของ'+thaiDate(date)+' อยู่แล้ว\nต้องการบันทึกทับหรือไม่?')) return;
+  if(dup && !editId) rec.id=dup.id;
+  if(dup && editId){ toast('วันที่ซ้ำกับรายการอื่น กรุณาลบรายการเดิมก่อน',3500); return; }
+  busy(true,'กำลังบันทึก...');
+  try{
+    const res=await apiPost({action:'save',record:rec});
+    if(!res.ok) throw new Error(res.error);
+    records=normRecs(res.records); renderAllViews(); closeM('mEdit'); toast('✅ บันทึกเรียบร้อย');
+  }catch(err){ toast('❌ '+err.message,3500); }
+  finally{ busy(false); }
+}
+async function delRec(id){
+  const r=records.find(x=>x.id===id); if(!r) return;
+  if(!confirm('ยืนยันลบข้อมูลเวรของ\n'+thaiDate(r.date)+' ?')) return;
+  busy(true,'กำลังลบข้อมูล...');
+  try{
+    const res=await apiPost({action:'delete',id});
+    if(!res.ok) throw new Error(res.error);
+    records=normRecs(res.records); renderAllViews(); toast('🗑️ ลบข้อมูลแล้ว');
+  }catch(err){ toast('❌ '+err.message,3500); }
+  finally{ busy(false); }
+}
+
+/* ----- นำเข้าไฟล์ ----- */
+const LIBS={
+  xlsx:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  mammoth:'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',
+  pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+};
+const loaded={};
+function loadScript(u){ return loaded[u]||(loaded[u]=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=u; s.onload=ok; s.onerror=()=>no(new Error('โหลดไลบรารีไม่สำเร็จ')); document.head.appendChild(s); })); }
+
+function cellStr(v){
+  if(v==null) return '';
+  if(v instanceof Date){ const y=v.getFullYear(); return mkDate(y>2400?y-543:y,v.getMonth()+1,v.getDate()); }
+  if(typeof v==='number' && /^[689]\d{8}$/.test(String(v))) return '0'+v;
+  return String(v);
+}
+async function readExcel(file){
+  await loadScript(LIBS.xlsx);
+  const buf=await file.arrayBuffer();
+  const wb=XLSX.read(buf,{type:'array',cellDates:true});
+  let recs=[];
+  wb.SheetNames.forEach(n=>{
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}).map(r=>r.map(cellStr));
+    recs=recs.concat(parseTable(rows));
+  });
+  return recs;
+}
+async function readDocx(file){
+  await loadScript(LIBS.mammoth);
+  const res=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()});
+  const doc=new DOMParser().parseFromString(res.value,'text/html');
+  let recs=[], lines=[];
+  const cellText=td=>[...td.querySelectorAll('p')].map(p=>p.textContent.trim()).filter(Boolean).join(' ')||td.textContent.trim();
+  [...doc.body.children].forEach(el=>{
+    if(el.tagName==='TABLE'){
+      const rows=[...el.querySelectorAll('tr')].map(tr=>[...tr.children].map(cellText));
+      const hasHeader=rows.slice(0,20).some(r=>mapHeader(r).count>=2);
+      if(hasHeader) recs=recs.concat(parseTable(rows));
+      else rows.forEach(r=>lines.push(r.filter(Boolean).join('   ')));
+    } else {
+      el.textContent.split('\n').forEach(t=>lines.push(t));
+    }
+  });
+  return recs.concat(parseLines(lines));
+}
+async function readPdf(file){
+  await loadScript(LIBS.pdf);
+  pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdfw;
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  const rows=[];
+  for(let p=1;p<=pdf.numPages;p++){
+    const tc=await (await pdf.getPage(p)).getTextContent();
+    const byY=[];
+    tc.items.forEach(it=>{
+      if(!it.str) return;
+      const y=it.transform[5], x=it.transform[4];
+      let g=byY.find(g=>Math.abs(g.y-y)<3); if(!g){ g={y,items:[]}; byY.push(g); }
+      g.items.push({x,w:it.width||0,s:it.str});
+    });
+    byY.sort((a,b)=>b.y-a.y).forEach(g=>{
+      g.items.sort((a,b)=>a.x-b.x);
+      const cells=[]; let cur='', lastEnd=null;
+      g.items.forEach(it=>{
+        if(lastEnd!==null && it.x-lastEnd>14){ cells.push(cur.trim()); cur=''; }
+        else if(lastEnd!==null && it.x-lastEnd>1.5) cur+=' ';
+        cur+=it.s; lastEnd=it.x+it.w;
+      });
+      cells.push(cur.trim());
+      rows.push(cells.filter(Boolean));
+    });
+  }
+  return parseTable(rows);
+}
+async function readText(text){
+  const rows=String(text).split(/\r?\n/).map(l=>l.split(/\t|\s{3,}/));
+  return parseTable(rows);
+}
+
+async function handleFiles(files){
+  if(!files||!files.length) return;
+  busy(true,'กำลังอ่านไฟล์...');
+  let all=[], errs=[];
+  for(const f of files){
+    const ext=(f.name.split('.').pop()||'').toLowerCase();
+    try{
+      let r=[];
+      if(['xlsx','xls','csv','xlsm'].includes(ext)) r=await readExcel(f);
+      else if(ext==='docx') r=await readDocx(f);
+      else if(ext==='pdf') r=await readPdf(f);
+      else if(ext==='txt') r=await readText(await f.text());
+      else if(ext==='doc') throw new Error('ไฟล์ .doc แบบเก่า กรุณาบันทึกเป็น .docx หรือ PDF ก่อน');
+      else throw new Error('ไม่รองรับไฟล์ชนิดนี้');
+      all=all.concat(r);
+      if(!r.length) errs.push(f.name+': ไม่พบข้อมูลเวรที่อ่านได้');
+    }catch(err){ errs.push(f.name+': '+err.message); }
+  }
+  busy(false);
+  $('fileIn').value='';
+  if(errs.length) alert(errs.join('\n'));
+  addImport(all);
+}
+async function parsePaste(){
+  const t=$('pasteIn').value; if(!t.trim()){ toast('กรุณาวางข้อความก่อน'); return; }
+  const r=await readText(t);
+  if(!r.length){ toast('ไม่พบข้อมูลเวรในข้อความ',3000); return; }
+  addImport(r);
+}
+function addImport(list){
+  if(!list.length) return;
+  importRecs=mergeRecs(importRecs.concat(list)).map(r=>Object.assign({use:true},r));
+  renderImport();
+  toast('อ่านข้อมูลได้ '+list.length+' วัน กรุณาตรวจสอบก่อนบันทึก',3000);
+  setTimeout(()=>$('pvPanel').scrollIntoView({behavior:'smooth'}),200);
+}
+function syncImport(){
+  importRecs.forEach((r,k)=>{
+    const g=id=>document.getElementById('i'+k+id);
+    if(!g('d')) return;
+    r.use=g('u').checked; r.date=g('d').value;
+    for(let i=0;i<5;i++){ r.n[i]=g('n'+i).value.trim(); r.p[i]=fmtPhone(g('p'+i).value); }
+  });
+}
+function renderImport(){
+  $('pvPanel').style.display=importRecs.length?'block':'none';
+  $('pvCount').textContent='('+importRecs.length+' วัน)';
+  $('pvList').innerHTML=importRecs.map((r,k)=>{
+    const exists=r.date && records.some(x=>x.date===r.date);
+    return `<div class="pv ${r.use?'':'off'}" id="pv${k}"><div class="pv-h">
+      <input type="checkbox" id="i${k}u" ${r.use?'checked':''} onchange="syncImport();document.getElementById('pv${k}').classList.toggle('off',!this.checked)">
+      <input type="date" id="i${k}d" value="${esc(r.date)}" onchange="syncImport();renderImport()">
+      <span style="font-weight:700;font-size:14px">${r.date?esc(thaiDateShort(r.date)):''}</span>
+      ${!r.date?'<span class="err">⚠️ กรุณาระบุวันที่</span>':exists?'<span class="warn">มีข้อมูลวันนี้แล้ว → จะบันทึกทับ</span>':''}
+      <button class="btn sm ghost" style="margin-left:auto" onclick="syncImport();importRecs.splice(${k},1);renderImport()">✕</button>
+    </div><div class="pv-b">${ROLES.map((R,i)=>`<div class="fr"><label style="color:${R.color}">${R.label}</label><div class="two">
+      <input id="i${k}n${i}" value="${esc(r.n[i])}" placeholder="ยศ ชื่อ นามสกุล"><input id="i${k}p${i}" value="${esc(r.p[i])}" placeholder="เบอร์โทร" inputmode="tel"></div></div>`).join('')}</div></div>`;
+  }).join('');
+}
+function clearImport(){ importRecs=[]; renderImport(); $('pasteIn').value=''; }
+async function saveImport(){
+  syncImport();
+  const list=importRecs.filter(r=>r.use);
+  if(!list.length){ toast('ไม่มีรายการที่เลือก'); return; }
+  const noDate=list.filter(r=>!r.date);
+  if(noDate.length){ toast('มี '+noDate.length+' รายการที่ยังไม่ระบุวันที่',3500); renderImport(); return; }
+  const over=list.filter(r=>records.some(x=>x.date===r.date)).length;
+  if(!confirm('บันทึก '+list.length+' วัน ลงระบบ'+(over?'\n(บันทึกทับข้อมูลเดิม '+over+' วัน)':'')+' ?')) return;
+  busy(true,'กำลังบันทึก '+list.length+' รายการ...');
+  try{
+    const res=await apiPost({action:'import',records:list.map(r=>({date:r.date,n:r.n,p:r.p,note:r.note||''}))});
+    if(!res.ok) throw new Error(res.error);
+    records=normRecs(res.records); clearImport(); renderAllViews();
+    toast('✅ บันทึกแล้ว (เพิ่มใหม่ '+res.added+' • แก้ไข '+res.updated+')',3500);
+    go('all');
+  }catch(err){ toast('❌ '+err.message,4000); }
+  finally{ busy(false); }
+}
+
+/* ================== เริ่มทำงาน ================== */
+(function init(){
+  if(LOGO_URL) $('logo').innerHTML=`<img src="${esc(LOGO_URL)}" alt="logo">`;
+  $('sheetLink').href=SHEET_URL;
+  if(!navigator.share) document.querySelectorAll('.share-btn').forEach(b=>b.style.display='none');
+
+  const fi=$('fileIn'), dp=$('drop');
+  fi.addEventListener('change',()=>handleFiles([...fi.files]));
+  ['dragenter','dragover'].forEach(ev=>dp.addEventListener(ev,e=>{e.preventDefault();dp.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>dp.addEventListener(ev,e=>{e.preventDefault();dp.classList.remove('drag');}));
+  dp.addEventListener('drop',e=>handleFiles([...e.dataTransfer.files]));
+
+  try{ const c=localStorage.getItem('sapk_cache'); if(c) records=normRecs(JSON.parse(c)); }catch(e){}
+  try{ const p=sessionStorage.getItem('sapk_p'); if(p){ PASS=p; admin=true; document.body.classList.add('is-admin'); $('admBtn').classList.add('on'); $('admBtn').textContent='🔓 แอดมิน'; } }catch(e){}
+
+  go('today');   // หน้าแรกเมื่อเปิดแอป = เวรวันนี้
+  renderAllViews();
+  load();
+
+  // นาฬิกา + เปลี่ยนวันอัตโนมัติ
+  setInterval(()=>{
+    $('clock').textContent='เวลา '+new Date().toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok'})+' น.';
+    if(bkkISO()!==curDay){ curDay=bkkISO(); renderAllViews(); load(); }
+  },1000);
+  // อัปเดตข้อมูลอัตโนมัติ
+  setInterval(()=>{ if(document.visibilityState==='visible') load(); },REFRESH_MS);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && Date.now()-lastLoad>15000) load(); });
+})();
+</script>
+</body>
+</html>
