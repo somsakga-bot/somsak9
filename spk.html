@@ -81,6 +81,12 @@ main{padding:14px 0 30px}
 .rbody{flex:1;min-width:0}
 .rlabel{font-size:13.5px;font-weight:700}
 .rname{font-size:17.5px;font-weight:700;color:#0f172a;word-break:break-word}
+.rname,.li-r .v{display:flex;flex-wrap:wrap;column-gap:14px;align-items:baseline}
+.role{display:grid;grid-template-columns:34px 1fr;gap:4px 10px}
+.rbody{display:contents}
+.role .rlabel{font-size:14.5px}
+.role .rname{grid-column:1/-1;font-size:16px}
+.tel{font-size:14.5px;font-weight:700;text-decoration:none;white-space:nowrap}
 .rname.none{color:#94a3b8;font-weight:500;font-size:15px}
 .call{flex:0 0 auto;text-decoration:none;color:#fff;border-radius:11px;padding:8px 11px;font-weight:700;font-size:14px;white-space:nowrap}
 .rphone{font-size:14.5px;color:#334155}
@@ -185,9 +191,9 @@ footer{background:var(--navy);color:#cbd5e1;text-align:center;font-size:13px;pad
 
 <nav class="tabs">
   <div class="wrap">
-    <button class="tab" data-v="today" onclick="go('today')"><span class="ic">🟢</span>ผู้ปฏิบัติหน้าที่เวรวันนี้</button>
+    <button class="tab" data-v="today" onclick="go('today')"><span class="ic">🟢</span>เวรวันนี้</button>
     <button class="tab" data-v="all" onclick="go('all')"><span class="ic">📋</span>ตารางเวร ศปก.</button>
-    <button class="tab" data-v="tomorrow" onclick="go('tomorrow')"><span class="ic">🟠</span>ผู้ปฏิบัติหน้าที่เวรวันพรุ่งนี้</button>
+    <button class="tab" data-v="tomorrow" onclick="go('tomorrow')"><span class="ic">🟠</span>เวรวันพรุ่งนี้</button>
     <button class="tab admin-only" data-v="admin" onclick="go('admin')"><span class="ic">⚙️</span>จัดการข้อมูล</button>
   </div>
 </nav>
@@ -315,8 +321,8 @@ footer{background:var(--navy);color:#cbd5e1;text-align:center;font-size:13px;pad
 
 <script>
 /* ================== ตั้งค่า ================== */
-const API_URL  = 'https://script.google.com/macros/s/AKfycbxGBhQOyZUkAVhKxH2vYeAAnfWRVxO5DmlKrbK4CoydDPzGNPgxW21RSVeFKpI0-p1CPw/exec';
-const SHEET_URL = 'https://script.google.com/macros/s/AKfycbxGBhQOyZUkAVhKxH2vYeAAnfWRVxO5DmlKrbK4CoydDPzGNPgxW21RSVeFKpI0-p1CPw/exec';
+const API_URL  = 'ใส่_URL_ของ_Apps_Script_Web_App_ที่ลงท้ายด้วย_/exec';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1yxsTStc5wmFrL66ZQjv9A3hiiEptIE3rYQq4YweNW7Y/edit';
 const LOGO_URL = '';            // ใส่ลิงก์ภาพโลโก้ (ถ้ามี) เช่น 'logo.png'
 const REFRESH_MS = 60 * 1000;   // อัปเดตข้อมูลทุก 1 นาที
 
@@ -346,10 +352,19 @@ function thaiDateShort(iso){
 }
 function normDigits(s){ return String(s==null?'':s).replace(/[๐-๙]/g,c=>String(c.charCodeAt(0)-3664)); }
 function fmtPhone(s){
+  if(String(s||'').includes('/')) return String(s).split('/').map(x=>fmtPhone(x)||'-').join(' / ');
   const d=String(s||'').replace(/\D/g,'');
   if(/^0\d{9}$/.test(d)) return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
   if(/^0\d{8}$/.test(d)) return d.slice(0,2)+'-'+d.slice(2,5)+'-'+d.slice(5);
   return String(s||'').trim();
+}
+
+/* ช่องหนึ่งมีผู้เข้าเวรได้หลายนาย คั่นด้วย " / " เบอร์โทรเรียงลำดับเดียวกับชื่อ ("-" = ไม่มีเบอร์) */
+function joinP(a,b){ return a||b ? (a||'-')+' / '+(b||'-') : ''; }
+function people(n,p){
+  const ns=String(n||'').split(/\s*\/\s*/).filter(Boolean), ps=String(p||'').split(/\s*\/\s*/);
+  if(ns.length<2) return ns.map(x=>({n:x,p:p==='-'?'':String(p||'')}));
+  return ns.map((x,i)=>({n:x,p:!ps[i]||ps[i]==='-'?'':ps[i]}));
 }
 
 /* ---------- อ่านวันที่ ---------- */
@@ -430,7 +445,7 @@ function isEmptyRec(r){ return r.n.every(x=>!x); }
 function nextEmpty(r,from){ for(let i=from;i<5;i++) if(!r.n[i]) return i; return -1; }
 function putPerson(r,slot,p){
   if(slot<0||slot>4) return null;
-  if(r.n[slot] && slot===4){ r.n[slot]+=' / '+p.name; if(p.phone) r.p[slot]=r.p[slot]?r.p[slot]+' / '+p.phone:p.phone; }
+  if(r.n[slot] && slot===4){ r.n[slot]+=' / '+p.name; r.p[slot]=joinP(r.p[slot],p.phone); }
   else { r.n[slot]=p.name; r.p[slot]=p.phone||''; }
   return {r,slot};
 }
@@ -515,7 +530,7 @@ function parseTable(rows){
       const cell=row[ci]||'';
       const ex=extractPersons(cell);
       let name='', phone='';
-      if(ex.persons.length){ name=ex.persons.map(p=>p.name).join(' / '); phone=ex.persons.map(p=>p.phone).filter(Boolean).join(' / '); phonesOnly=false; }
+      if(ex.persons.length){ name=ex.persons.map(p=>p.name).join(' / '); phone=ex.persons.some(p=>p.phone)?ex.persons.map(p=>p.phone||'-').join(' / '):''; phonesOnly=false; }
       else {
         const nm=cleanName(cell); if(nm && !(d && findDate(nm))) { name=nm; phonesOnly=false; }
         if(ex.orphan.length) phone=ex.orphan.join(' / ');
@@ -528,8 +543,8 @@ function parseTable(rows){
     /* แถวที่ช่องวันที่ว่าง = ผู้เข้าเวรคนถัดไปของวันเดียวกัน ให้ต่อท้ายตำแหน่งเดิม */
     if(!d && prev && prev.date && map.date>=0 && !row[map.date]){
       for(let r=0;r<5;r++) if(rec.n[r]){
+        prev.p[r]=prev.n[r]?joinP(prev.p[r],rec.p[r]):rec.p[r];
         prev.n[r]=prev.n[r]?prev.n[r]+' / '+rec.n[r]:rec.n[r];
-        if(rec.p[r]) prev.p[r]=prev.p[r]?prev.p[r]+' / '+rec.p[r]:rec.p[r];
       }
       continue;
     }
@@ -548,8 +563,8 @@ function parseDatePairs(rows,role){
       const ex=extractPersons(t), d=findDate(t);
       if(d){ cur=newRec(d.iso); recs.push(cur); }
       if(cur) ex.persons.forEach(p=>{
+        cur.p[role]=cur.n[role]?joinP(cur.p[role],p.phone):p.phone;
         cur.n[role]=cur.n[role]?cur.n[role]+' / '+p.name:p.name;
-        if(p.phone) cur.p[role]=cur.p[role]?cur.p[role]+' / '+p.phone:p.phone;
       });
     });
   });
@@ -570,13 +585,14 @@ function mergeRecs(list){
 /* ---------- ข้อความสำหรับคัดลอก/ส่งต่อ ---------- */
 function buildDayText(rec, iso){
   const L=[];
-  L.push('🚔เรียนผู้บังคับบัญชาเพื่อโปรดทราบ เวร ศปก. ภ.จว.ปราจีนบุรี');
+  L.push('🚔 เวร ศปก. ภ.จว.ปราจีนบุรี');
   L.push('ประจำ'+thaiDate(iso));
   L.push('');
   ROLES.forEach((R,i)=>{
     L.push((i+1)+'. '+R.label);
-    L.push('   '+((rec&&rec.n[i])||'-'));
-    if(rec&&rec.p[i]) L.push('   โทร. '+rec.p[i]);
+    const ps=rec?people(rec.n[i],rec.p[i]):[];
+    if(!ps.length) L.push('   -');
+    ps.forEach(x=>L.push('   '+x.n+(x.p?'   โทร '+x.p:'')));
     L.push('');
   });
   if(rec&&rec.note) L.push('หมายเหตุ: '+rec.note);
@@ -643,19 +659,21 @@ function renderAllViews(){
   renderAll(); renderDay(0); renderDay(1);
 }
 
+/* ชื่อ แล้วเว้นระยะตามด้วย "โทร หมายเลข" (แตะเพื่อโทรออก) */
+function personHTML(x,color){
+  const tel=x.p.split('/')[0].replace(/\D/g,'');
+  return `<span>${esc(x.n)}</span>${x.p?`<a class="tel" style="color:${color}" href="tel:${tel}">โทร ${esc(x.p)}</a>`:''}`;
+}
 function dayCardHTML(rec, iso, kind){
-  let h=`<div class="card"><div class="dhead ${kind}"><div class="lbl">${kind==='today'?'🟢 ผู้ปฏิบัติหน้าที่เวรวันนี้':'🟠 ผู้ปฏิบัติหน้าที่เวรวันพรุ่งนี้'}</div><div class="dt">${esc(thaiDate(iso))}</div></div>`;
+  let h=`<div class="card"><div class="dhead ${kind}"><div class="lbl">${kind==='today'?'🟢 ผู้เข้าเวรวันนี้':'🟠 ผู้เข้าเวรวันพรุ่งนี้'}</div><div class="dt">${esc(thaiDate(iso))}</div></div>`;
   if(!rec){
     return h+`<div class="empty"><div class="big">📭</div>ยังไม่มีข้อมูลเวรของ${kind==='today'?'วันนี้':'วันพรุ่งนี้'}</div></div>`;
   }
   ROLES.forEach((R,i)=>{
-    const nm=rec.n[i], ph=rec.p[i];
-    const tel=(ph||'').split('/')[0].replace(/\D/g,'');
+    const ps=people(rec.n[i],rec.p[i]);
     h+=`<div class="role"><div class="rnum" style="background:${R.color}">${i+1}</div>
       <div class="rbody"><div class="rlabel" style="color:${R.color}">${R.label}</div>
-      <div class="rname ${nm?'':'none'}">${nm?esc(nm):'— ไม่ระบุ —'}</div>
-      ${ph?`<div class="rphone">โทร. ${esc(ph)}</div>`:''}</div>
-      ${tel?`<a class="call" style="background:${R.color}" href="tel:${tel}">📞 โทร</a>`:''}</div>`;
+      ${ps.length?ps.map(x=>`<div class="rname">${personHTML(x,R.color)}</div>`).join(''):'<div class="rname none">— ไม่ระบุ —</div>'}</div></div>`;
   });
   if(rec.note) h+=`<div class="note-row">📌 ${esc(rec.note)}</div>`;
   if(admin) h+=`<div class="bar" style="padding:0 12px 12px;margin:0;justify-content:flex-end"><button class="btn sm gold" onclick="openEdit('${esc(rec.id)}')">✏️ แก้ไข</button></div>`;
@@ -697,9 +715,8 @@ function renderAll(){
     const badge=r.date===today?'<span class="badge" style="background:var(--today)">วันนี้</span>':r.date===tmr?'<span class="badge" style="background:var(--tomorrow)">พรุ่งนี้</span>':'';
     h+=`<div class="li ${cls}"><div class="li-h"><span class="d">${esc(thaiDate(r.date))}</span>${badge}</div><div class="li-b">`;
     ROLES.forEach((R,i)=>{
-      const ph=r.p[i], tel=(ph||'').split('/')[0].replace(/\D/g,'');
       h+=`<div class="li-r"><span class="dot" style="background:${R.color}"></span><div><div class="k" style="color:${R.color}">${R.short}</div>
-        <div class="v">${r.n[i]?esc(r.n[i]):'<span class="muted">-</span>'}${ph?` • <a href="tel:${tel}">${esc(ph)}</a>`:''}</div></div></div>`;
+        ${people(r.n[i],r.p[i]).map(x=>`<div class="v">${personHTML(x,R.color)}</div>`).join('')||'<div class="v muted">-</div>'}</div></div>`;
     });
     if(r.note) h+=`<div class="li-r"><span></span><div class="muted" style="font-size:13.5px">📌 ${esc(r.note)}</div></div>`;
     h+=`</div><div class="li-act"><button class="btn sm gold" onclick="openEdit('${esc(r.id)}')">✏️ แก้ไข</button><button class="btn sm red" onclick="delRec('${esc(r.id)}')">🗑️ ลบ</button></div></div>`;
@@ -739,7 +756,7 @@ function doPrint(html){
 function printDay(off){
   const iso=bkkISO(off), rec=recOf(iso);
   let h=`<p class="p-title">เวร ศปก. ภ.จว.ปราจีนบุรี</p><p class="p-sub">ประจำ${esc(thaiDate(iso))}</p><table class="p-tbl p-day">`;
-  ROLES.forEach((R,i)=>{ h+=`<tr><td>${i+1}. ${R.label}</td><td>${rec&&rec.n[i]?esc(rec.n[i]):'-'}${rec&&rec.p[i]?'<br>โทร. '+esc(rec.p[i]):''}</td></tr>`; });
+  ROLES.forEach((R,i)=>{ h+=`<tr><td>${i+1}. ${R.label}</td><td>${rec&&people(rec.n[i],rec.p[i]).map(x=>esc(x.n)+(x.p?'&emsp;<span style="white-space:nowrap">โทร '+esc(x.p)+'</span>':'')).join('<br>')||'-'}</td></tr>`; });
   h+='</table>'; if(rec&&rec.note) h+=`<p>หมายเหตุ: ${esc(rec.note)}</p>`;
   doPrint(h);
 }
@@ -749,7 +766,7 @@ function printAll(){
   const mon=$('fMonth').value;
   const sub=mon&&mon!=='*'?'ประจำเดือน '+monthLabel(mon):'ตั้งแต่ '+thaiDate(list[0].date,false)+' ถึง '+thaiDate(list[list.length-1].date,false);
   let h=`<p class="p-title">ตารางเวร ศปก. ภ.จว.ปราจีนบุรี</p><p class="p-sub">${esc(sub)}</p><table class="p-tbl"><thead><tr><th style="width:4%">ที่</th><th style="width:13%">วัน เดือน ปี</th>${ROLES.map(R=>`<th>${R.label}</th>`).join('')}</tr></thead><tbody>`;
-  list.forEach((r,k)=>{ h+=`<tr><td style="text-align:center">${k+1}</td><td>${esc(thaiDateShort(r.date))}</td>${r.n.map((n,i)=>`<td>${esc(n||'-')}${r.p[i]?'<br>'+esc(r.p[i]):''}</td>`).join('')}</tr>`; });
+  list.forEach((r,k)=>{ h+=`<tr><td style="text-align:center">${k+1}</td><td>${esc(thaiDateShort(r.date))}</td>${r.n.map((n,i)=>`<td>${people(n,r.p[i]).map(x=>esc(x.n)+(x.p?' <span style="white-space:nowrap">โทร '+esc(x.p)+'</span>':'')).join('<br>')||'-'}</td>`).join('')}</tr>`; });
   h+='</tbody></table>';
   doPrint(h);
 }
@@ -936,8 +953,18 @@ async function parsePaste(){
   if(!r.length){ toast('ไม่พบข้อมูลเวรในข้อความ',3000); return; }
   addImport(r);
 }
+/* ไฟล์ใหม่ไม่มีเบอร์โทร ให้ใช้เบอร์ที่เคยบันทึกไว้ของชื่อเดียวกัน (เทียบชื่อ-สกุลโดยไม่สนยศ) */
+function fillPhones(list){
+  const key=n=>n.replace(new RegExp('^'+RANK_SRC),'').replace(/\s+/g,''), book={};
+  records.forEach(r=>r.n.forEach((n,i)=>people(n,r.p[i]).forEach(x=>{ if(x.p) book[key(x.n)]=x.p; })));
+  list.forEach(r=>r.n.forEach((n,i)=>{
+    const ps=people(n,r.p[i]).map(x=>x.p||book[key(x.n)]||'');
+    if(ps.some(Boolean)) r.p[i]=ps.map(x=>x||'-').join(' / ');
+  }));
+}
 function addImport(list){
   if(!list.length) return;
+  fillPhones(list);
   importRecs=mergeRecs(importRecs.concat(list)).map(r=>Object.assign({use:true},r));
   renderImport();
   toast('อ่านข้อมูลได้ '+list.length+' วัน กรุณาตรวจสอบก่อนบันทึก',3000);
