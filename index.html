@@ -51,6 +51,9 @@ select,input,textarea{font-family:inherit;font-size:1rem;padding:8px;border:1px 
 .mt td.ty{color:#fff!important;font-weight:700}
 .mt tr.hot td.dt{animation:hot 1s infinite;font-weight:700;color:#b71c1c}
 @keyframes hot{50%{background:#ffeb3b}}
+.mt .eb{display:flex;gap:8px;margin-top:8px}
+.mt .eb button{padding:9px 11px;font-size:16px;white-space:nowrap}
+.edbar{background:#fff3cd;border:1px solid #e0a800;border-radius:8px;padding:8px 12px;margin:8px 0;font-weight:700}
 /* ปฏิทิน */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:#fff;padding:4px;border-radius:8px}
 .cal .h{text-align:center;font-weight:700;font-size:.8rem;padding:4px 0}
@@ -95,14 +98,14 @@ select,input,textarea{font-family:inherit;font-size:1rem;padding:8px;border:1px 
 
 <script>
 /* ================== ตั้งค่า ================== */
-const API='https://script.google.com/macros/s/AKfycbwwnjKiRntNp9vRL1GyTBuraX13ciRH5iVTeR8seYkBO9RVejND58Jc4xPdGqMtBl6L/exec';   // URL เดิมของระบบภารกิจ (ลงท้าย /exec)
+const API='วาง_URL_WEB_APP_ที่ได้จาก_Apps_Script_ที่นี่';   // URL เดิมของระบบภารกิจ (ลงท้าย /exec)
 const DUTY_PAGE='spk.html';                              // หน้าเวร ศปก. (วางไว้โฟลเดอร์เดียวกัน)
 const BEFORE=120, AFTER=30;                              // กระพริบก่อน 120 นาที ถึงหลัง 30 นาที
 
 const NAME='ภารกิจของผู้บังคับบัญชา',COLOR='#00796b';
 const CMD=['พล.ต.ต.ไพฑูรย์ พิทักษ์ธรรม','พ.ต.อ.บุญสาน สินทอง','พ.ต.อ.ดำรงค์ อ้วนสูงเนิน','พ.ต.อ.คงศักดิ์ บุญสื่อสุวรรณ','พ.ต.อ.ธนกฤษ พาภิรมย์','พ.ต.อ.ภาสกร ทุนทรัพย์','พ.ต.อ.กิตติพงศ์ พันธ์ศรี'];
 const T=[{n:'ร่วมประชุม',c:'#d32f2f'},{n:'ร่วมพิธี',c:'#1565c0'},{n:'ร่วมปฏิบัติ',c:'#2e7d32',d:1},{n:'ร่วมกิจกรรม',c:'#bf4d00',d:1},{n:'ร่วมภารกิจอื่นๆ',c:'#7b1fa2',d:1}];
-let D=[],page='home',tab='list',cm=new Date(),selDay=null,flt='',rng='up',zoom=null,err='',ready=false;
+let D=[],page='home',tab='list',cm=new Date(),selDay=null,flt='',rng='up',zoom=null,err='',ready=false,edit=false,CODE='';   // CODE = รหัสที่ผ่านการตรวจแล้ว เก็บเฉพาะขณะเปิดหน้านี้
 cm.setDate(1);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -145,7 +148,7 @@ function tableHTML(ms){
   <thead><tr>${COL.map(c=>`<th style="background:${c.c}">${c.h}</th>`).join('')}</tr></thead>`+
   groups(ms).map((g,i)=>'<tbody>'+g.ms.map((m,j)=>`<tr data-id="${esc(m.id)}" class="${isBlink(m)?'hot':''}">`
     +(j?'':`<td class="no" rowspan="${g.ms.length}">${i+1}</td><td class="cm" rowspan="${g.ms.length}">${esc(nm(g.n))}</td>`)
-    +COL.slice(2).map(c=>`<td class="${c.k||''}"${c.k=='ty'?` style="background:${tp(m.type).c}"`:''}>${esc(val(c,m))}</td>`).join('')+'</tr>').join('')+'</tbody>').join('')+'</table>';
+    +COL.slice(2).map(c=>`<td class="${c.k||''}"${c.k=='ty'?` style="background:${tp(m.type).c}"`:''}>${esc(val(c,m))}${edit&&c.k=='dt'?`<div class="eb noprint" data-id="${esc(m.id)}"><button data-a="edit">✏️ แก้ไข</button><button class="rd" data-a="del">ลบ</button></div>`:''}</td>`).join('')+'</tr>').join('')+'</tbody>').join('')+'</table>';
 }
 
 /* ---------- ข้อมูล ---------- */
@@ -209,7 +212,8 @@ function render(){
     return;
   }
   const sl=$('#tw')?$('#tw').scrollLeft:0,ms=shown(),past=mine().filter(m=>m.datetime.slice(0,10)<day(0)).length;
-  a.innerHTML=warn+`<div class="bar noprint"><button class="gr" onclick="go('home')">← ย้อนกลับ</button><button onclick="openForm()">+ ลงบันทึกภารกิจ</button><button class="gr" onclick="doPrint()">🖨 พิมพ์รายงาน</button>${tab=='list'?'<button class="or" id="cap" onclick="capture()">📷 แคปหน้าจอ</button>':''}</div>
+  a.innerHTML=warn+`<div class="bar noprint"><button class="gr" onclick="go('home')">← ย้อนกลับ</button><button onclick="openForm()">+ ลงบันทึกภารกิจ</button><button class="${edit?'rd':'or'}" onclick="toggleEdit()">${edit?'✖ ออกจากโหมดแก้ไข':'✏️ แก้ไขข้อมูล'}</button><button class="gr" onclick="doPrint()">🖨 พิมพ์รายงาน</button>${tab=='list'?'<button class="ln" id="cap" onclick="capture()">📷 แคปหน้าจอ</button>':''}</div>
+  ${edit?'<div class="edbar noprint">🔓 โหมดแก้ไข: กดปุ่ม "แก้ไข" หรือ "ลบ" ในแต่ละรายการได้เลย</div>':''}
   <div class="printonly"><h2>${NAME} ภ.จว.ปราจีนบุรี</h2>${tab=='list'?`<div class="psub">${esc(subTitle())}</div>`:''}</div>
   <h2 class="noprint" style="color:${COLOR};margin:4px 0">${NAME}</h2>
   <div class="bar noprint">${tab=='list'?`<select aria-label="ช่วงวันที่" onchange="rng=this.value;render()">${Object.keys(RNG).map(k=>`<option value="${k}" ${k==rng?'selected':''}>${RNG[k]}</option>`).join('')}</select>`:''}
@@ -258,7 +262,7 @@ function calHTML(ms){
 }
 /* ใช้ hash เพื่อให้ปุ่มย้อนกลับของมือถือทำงานด้วย */
 function go(p){location.hash=p=='home'?'':'missions'}
-function route(){const p=location.hash=='#missions'?'missions':'home';closeForm();if(p!=page){page=p;flt='';rng='up';tab='list';selDay=null;zoom=null}render();scrollTo(0,0)}
+function route(){const p=location.hash=='#missions'?'missions':'home';closeForm();if(p!=page){page=p;flt='';rng='up';tab='list';selDay=null;zoom=null;edit=false;CODE=''}render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 
 /* ---------- พิมพ์ ---------- */
@@ -345,6 +349,23 @@ document.addEventListener('click',e=>{
     $('#form').className='box';$('#form').innerHTML=card(m)+'<button class="gr" onclick="closeForm()">← ย้อนกลับ</button>';$('#modal').style.display='block'}
 });
 
+/* ---------- โหมดแก้ไข (ตรวจรหัสที่ Apps Script) ---------- */
+function toggleEdit(){
+  if(edit){edit=false;CODE='';render();return}
+  $('#form').className='box';
+  $('#form').innerHTML=`<h3 style="margin:0;color:${COLOR}">✏️ แก้ไขข้อมูล</h3><label for="e_code">ใส่รหัสแก้ไขข้อมูล</label>
+  <input type="password" id="e_code" inputmode="numeric" autocomplete="off" onkeydown="if(event.key=='Enter')login()">
+  <div class="bar"><button class="gr" onclick="closeForm()">← ย้อนกลับ</button><button id="e_ok" onclick="login()">เข้าแก้ไข</button></div>`;
+  $('#modal').style.display='block';$('#e_code').focus();
+}
+async function login(){
+  const c=$('#e_code').value.trim(),b=$('#e_ok');if(!c||b.disabled)return;
+  b.disabled=true;b.textContent='กำลังตรวจรหัส...';
+  const r=await post({action:'login',code:c});
+  if(!r.ok){alert(r.msg||'รหัสไม่ถูกต้อง');b.disabled=false;b.textContent='เข้าแก้ไข';return}
+  edit=true;CODE=c;tab='list';closeForm();render();
+}
+
 /* ---------- ฟอร์มบันทึก ---------- */
 function openForm(id){
   const m=id?D.find(x=>x.id==id):{};
@@ -364,7 +385,7 @@ function openForm(id){
   <label>สิ่งที่ต้องเตรียม</label><textarea id="f_prepare" rows="2">${esc(m.prepare)}</textarea>
   <label>หมายเหตุ</label><textarea id="f_note" rows="2">${esc(m.note)}</textarea>
   <label>ผู้บันทึก (ต้องลงชื่อ)</label><input id="f_recorder" value="${esc(m.recorder)}">
-  <label>รหัสเข้าบันทึกข้อมูล</label><input type="password" id="f_code" inputmode="numeric">
+  <div ${edit?'style="display:none"':''}><label>รหัสเข้าบันทึกข้อมูล</label><input type="password" id="f_code" inputmode="numeric" value="${edit?esc(CODE):''}"></div>
   <div class="bar" style="margin-top:12px"><button class="gr" onclick="closeForm()">← ย้อนกลับ</button><button id="f_save" data-id="${esc(id||'')}" onclick="save(this.dataset.id)">บันทึก</button></div>`;
   $('#modal').style.display='block';$('#modal').scrollTop=0;typeCh();
 }
@@ -382,8 +403,9 @@ async function save(id){
   closeForm();load();
 }
 async function del(id){
-  if(!confirm('ยืนยันลบภารกิจนี้?'))return;
-  const code=prompt('ใส่รหัส');if(!code)return;
+  const m=D.find(x=>x.id==id);
+  if(!confirm('ยืนยันลบภารกิจนี้?'+(m?`\n${m.commander}\n${fmt(m.datetime)}\n${m.subject||m.type}`:'')))return;
+  const code=edit?CODE:prompt('ใส่รหัส');if(!code)return;
   const r=await post({action:'delete',code,id});
   if(!r.ok)return alert(r.msg);
   closeForm();load();
