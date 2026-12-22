@@ -644,7 +644,7 @@ function renderAllViews(){
 }
 
 function dayCardHTML(rec, iso, kind){
-  let h=`<div class="card"><div class="dhead ${kind}"><div class="lbl">${kind==='today'?'🟢 ผู้เข้าเวรวันนี้':'🟠 ผู้เข้าเวรวันพรุ่งนี้'}</div><div class="dt">${esc(thaiDate(iso))}</div></div>`;
+  let h=`<div class="card"><div class="dhead ${kind}"><div class="lbl">${kind==='today'?'🟢 ผู้ปฏิบัติหน้าที่เวรวันนี้':'🟠 ผู้ปฏิบัติหน้าที่เวรวันพรุ่งนี้'}</div><div class="dt">${esc(thaiDate(iso))}</div></div>`;
   if(!rec){
     return h+`<div class="empty"><div class="big">📭</div>ยังไม่มีข้อมูลเวรของ${kind==='today'?'วันนี้':'วันพรุ่งนี้'}</div></div>`;
   }
