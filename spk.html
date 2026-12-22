@@ -323,8 +323,8 @@ footer{background:var(--navy);color:#cbd5e1;text-align:center;font-size:13px;pad
 
 <script>
 /* ================== ตั้งค่า ================== */
-const API_URL  = 'https://script.google.com/macros/s/AKfycbyy-yvpAhk2KjSaTyr-RhO8j-G_LFw5OgrpDCwT2cfOaFZ0ljwAmXaGze2fFVLVHFIsIA/exec';
-const SHEET_URL = 'https://script.google.com/macros/s/AKfycbyy-yvpAhk2KjSaTyr-RhO8j-G_LFw5OgrpDCwT2cfOaFZ0ljwAmXaGze2fFVLVHFIsIA/exec';
+const API_URL  = 'ใส่_URL_ของ_Apps_Script_Web_App_ที่ลงท้ายด้วย_/exec';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1yxsTStc5wmFrL66ZQjv9A3hiiEptIE3rYQq4YweNW7Y/edit';
 const LOGO_URL = '';            // ใส่ลิงก์ภาพโลโก้ (ถ้ามี) เช่น 'logo.png'
 const REFRESH_MS = 60 * 1000;   // อัปเดตข้อมูลทุก 1 นาที
 
@@ -595,7 +595,6 @@ function buildDayText(rec, iso){
   const L=[];
   L.push('🚔 เวร ศปก. ภ.จว.ปราจีนบุรี');
   L.push('ประจำ'+thaiDate(iso));
-  L.push('('+shiftText(iso)+')');
   L.push('');
   ROLES.forEach((R,i)=>{
     L.push((i+1)+'. '+R.label);
@@ -676,7 +675,7 @@ function personHTML(x){
 /* true = ช่วงหลังเที่ยงคืนถึงก่อน 08.30 น. ที่เวรของเมื่อวานยังปฏิบัติหน้าที่อยู่ */
 function early(){ return dutyISO()!==bkkISO(); }
 function dayCardHTML(rec, iso, kind){
-  let h=`<div class="card"><div class="dhead ${kind}"><div class="lbl">${kind==='today'?(early()?'🟢 ผู้เข้าเวรขณะนี้ (ถึง '+SHIFT_TXT+' วันนี้)':'🟢 ผู้เข้าเวรวันนี้'):(early()?'🟠 ผู้เข้าเวรชุดถัดไป (รับเวร '+SHIFT_TXT+' วันนี้)':'🟠 ผู้เข้าเวรวันพรุ่งนี้')}</div><div class="dt">${esc(thaiDate(iso))}</div><div class="lbl">🕣 ${esc(shiftText(iso))}</div></div>`;
+  let h=`<div class="card"><div class="dhead ${kind}"><div class="lbl">${kind==='today'?(early()?'🟢 ผู้เข้าเวรขณะนี้ (ถึง '+SHIFT_TXT+' วันนี้)':'🟢 ผู้เข้าเวรวันนี้'):(early()?'🟠 ผู้เข้าเวรชุดถัดไป (รับเวร '+SHIFT_TXT+' วันนี้)':'🟠 ผู้เข้าเวรวันพรุ่งนี้')}</div><div class="dt">${esc(thaiDate(iso))}</div>${kind==='today'?`<div class="lbl">🕣 ${esc(shiftText(iso))}</div>`:''}</div>`;
   if(!rec){
     return h+`<div class="empty"><div class="big">📭</div>ยังไม่มีข้อมูลเวรของ${esc(thaiDate(iso))}</div></div>`;
   }
@@ -766,7 +765,7 @@ function doPrint(html){
 }
 function printDay(off){
   const iso=dutyISO(off), rec=recOf(iso);
-  let h=`<p class="p-title">เวร ศปก. ภ.จว.ปราจีนบุรี</p><p class="p-sub">ประจำ${esc(thaiDate(iso))}<br>${esc(shiftText(iso))}</p><table class="p-tbl p-day">`;
+  let h=`<p class="p-title">เวร ศปก. ภ.จว.ปราจีนบุรี</p><p class="p-sub">ประจำ${esc(thaiDate(iso))}${off===0?'<br>'+esc(shiftText(iso)):''}</p><table class="p-tbl p-day">`;
   ROLES.forEach((R,i)=>{ h+=`<tr><td>${i+1}. ${R.label}</td><td>${rec&&people(rec.n[i],rec.p[i]).map(x=>esc(x.n)+(x.p?'&emsp;<span class="p-tel">โทร '+esc(x.p)+'</span>':'')).join('<br>')||'-'}</td></tr>`; });
   h+='</table>'; if(rec&&rec.note) h+=`<p>หมายเหตุ: ${esc(rec.note)}</p>`;
   doPrint(h);
