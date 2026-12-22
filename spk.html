@@ -80,13 +80,13 @@ main{padding:14px 0 30px}
 .rnum{flex:0 0 34px;height:34px;border-radius:10px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:16px}
 .rbody{flex:1;min-width:0}
 .rlabel{font-size:13.5px;font-weight:700}
-.rname{font-size:17.5px;font-weight:700;color:#0f172a;word-break:break-word}
+.rname{font-size:17.5px;font-weight:700;color:#000;word-break:break-word}
 .rname,.li-r .v{display:flex;flex-wrap:wrap;column-gap:14px;align-items:baseline}
 .role{display:grid;grid-template-columns:34px 1fr;gap:4px 10px}
 .rbody{display:contents}
 .role .rlabel{font-size:14.5px}
 .role .rname{grid-column:1/-1;font-size:16px}
-.tel{font-size:14.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.tel{color:#0033cc;font-size:14.5px;font-weight:700;text-decoration:none;white-space:nowrap}
 .rname.none{color:#94a3b8;font-weight:500;font-size:15px}
 .call{flex:0 0 auto;text-decoration:none;color:#fff;border-radius:11px;padding:8px 11px;font-weight:700;font-size:14px;white-space:nowrap}
 .rphone{font-size:14.5px;color:#334155}
@@ -110,8 +110,8 @@ main{padding:14px 0 30px}
 .li-r{display:grid;grid-template-columns:12px 1fr;gap:8px;padding:3px 0;font-size:14.5px;align-items:start}
 .dot{width:10px;height:10px;border-radius:50%;margin-top:7px}
 .li-r .k{font-size:12.5px;font-weight:700}
-.li-r .v{color:#0f172a}
-.li-r .v a{color:#1d4ed8;text-decoration:none;white-space:nowrap}
+.li-r .v{color:#000}
+.li-r .v a{color:#0033cc;text-decoration:none;white-space:nowrap}
 .li-act{display:none;gap:6px;padding:0 12px 10px;justify-content:flex-end}
 body.is-admin .li-act{display:flex}
 .month-h{font-weight:800;color:var(--navy2);margin:16px 2px 8px;font-size:16px;border-bottom:2px solid var(--gold);padding-bottom:3px}
@@ -170,6 +170,7 @@ footer{background:var(--navy);color:#cbd5e1;text-align:center;font-size:13px;pad
   .p-tbl tr{page-break-inside:avoid}
   .p-day td{padding:8px 10px;font-size:14pt}
   .p-day td:first-child{width:45%;font-weight:700}
+  .p-tel{white-space:nowrap;color:#0033cc!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .p-foot{margin-top:14px;font-size:10pt;text-align:right;color:#444}
 }
 </style>
@@ -585,7 +586,7 @@ function mergeRecs(list){
 /* ---------- ข้อความสำหรับคัดลอก/ส่งต่อ ---------- */
 function buildDayText(rec, iso){
   const L=[];
-  L.push('🚔เรียนผู้บังคับบัญชาเพื่อโปรดทราบ เวร ศปก. ภ.จว.ปราจีนบุรี');
+  L.push('🚔 เวร ศปก. ภ.จว.ปราจีนบุรี');
   L.push('ประจำ'+thaiDate(iso));
   L.push('');
   ROLES.forEach((R,i)=>{
@@ -660,9 +661,9 @@ function renderAllViews(){
 }
 
 /* ชื่อ แล้วเว้นระยะตามด้วย "โทร หมายเลข" (แตะเพื่อโทรออก) */
-function personHTML(x,color){
+function personHTML(x){
   const tel=x.p.split('/')[0].replace(/\D/g,'');
-  return `<span>${esc(x.n)}</span>${x.p?`<a class="tel" style="color:${color}" href="tel:${tel}">โทร ${esc(x.p)}</a>`:''}`;
+  return `<span>${esc(x.n)}</span>${x.p?`<a class="tel" href="tel:${tel}">โทร ${esc(x.p)}</a>`:''}`;
 }
 function dayCardHTML(rec, iso, kind){
   let h=`<div class="card"><div class="dhead ${kind}"><div class="lbl">${kind==='today'?'🟢 ผู้เข้าเวรวันนี้':'🟠 ผู้เข้าเวรวันพรุ่งนี้'}</div><div class="dt">${esc(thaiDate(iso))}</div></div>`;
@@ -673,7 +674,7 @@ function dayCardHTML(rec, iso, kind){
     const ps=people(rec.n[i],rec.p[i]);
     h+=`<div class="role"><div class="rnum" style="background:${R.color}">${i+1}</div>
       <div class="rbody"><div class="rlabel" style="color:${R.color}">${R.label}</div>
-      ${ps.length?ps.map(x=>`<div class="rname">${personHTML(x,R.color)}</div>`).join(''):'<div class="rname none">— ไม่ระบุ —</div>'}</div></div>`;
+      ${ps.length?ps.map(x=>`<div class="rname">${personHTML(x)}</div>`).join(''):'<div class="rname none">— ไม่ระบุ —</div>'}</div></div>`;
   });
   if(rec.note) h+=`<div class="note-row">📌 ${esc(rec.note)}</div>`;
   if(admin) h+=`<div class="bar" style="padding:0 12px 12px;margin:0;justify-content:flex-end"><button class="btn sm gold" onclick="openEdit('${esc(rec.id)}')">✏️ แก้ไข</button></div>`;
@@ -716,7 +717,7 @@ function renderAll(){
     h+=`<div class="li ${cls}"><div class="li-h"><span class="d">${esc(thaiDate(r.date))}</span>${badge}</div><div class="li-b">`;
     ROLES.forEach((R,i)=>{
       h+=`<div class="li-r"><span class="dot" style="background:${R.color}"></span><div><div class="k" style="color:${R.color}">${R.short}</div>
-        ${people(r.n[i],r.p[i]).map(x=>`<div class="v">${personHTML(x,R.color)}</div>`).join('')||'<div class="v muted">-</div>'}</div></div>`;
+        ${people(r.n[i],r.p[i]).map(x=>`<div class="v">${personHTML(x)}</div>`).join('')||'<div class="v muted">-</div>'}</div></div>`;
     });
     if(r.note) h+=`<div class="li-r"><span></span><div class="muted" style="font-size:13.5px">📌 ${esc(r.note)}</div></div>`;
     h+=`</div><div class="li-act"><button class="btn sm gold" onclick="openEdit('${esc(r.id)}')">✏️ แก้ไข</button><button class="btn sm red" onclick="delRec('${esc(r.id)}')">🗑️ ลบ</button></div></div>`;
@@ -756,7 +757,7 @@ function doPrint(html){
 function printDay(off){
   const iso=bkkISO(off), rec=recOf(iso);
   let h=`<p class="p-title">เวร ศปก. ภ.จว.ปราจีนบุรี</p><p class="p-sub">ประจำ${esc(thaiDate(iso))}</p><table class="p-tbl p-day">`;
-  ROLES.forEach((R,i)=>{ h+=`<tr><td>${i+1}. ${R.label}</td><td>${rec&&people(rec.n[i],rec.p[i]).map(x=>esc(x.n)+(x.p?'&emsp;<span style="white-space:nowrap">โทร '+esc(x.p)+'</span>':'')).join('<br>')||'-'}</td></tr>`; });
+  ROLES.forEach((R,i)=>{ h+=`<tr><td>${i+1}. ${R.label}</td><td>${rec&&people(rec.n[i],rec.p[i]).map(x=>esc(x.n)+(x.p?'&emsp;<span class="p-tel">โทร '+esc(x.p)+'</span>':'')).join('<br>')||'-'}</td></tr>`; });
   h+='</table>'; if(rec&&rec.note) h+=`<p>หมายเหตุ: ${esc(rec.note)}</p>`;
   doPrint(h);
 }
@@ -766,7 +767,7 @@ function printAll(){
   const mon=$('fMonth').value;
   const sub=mon&&mon!=='*'?'ประจำเดือน '+monthLabel(mon):'ตั้งแต่ '+thaiDate(list[0].date,false)+' ถึง '+thaiDate(list[list.length-1].date,false);
   let h=`<p class="p-title">ตารางเวร ศปก. ภ.จว.ปราจีนบุรี</p><p class="p-sub">${esc(sub)}</p><table class="p-tbl"><thead><tr><th style="width:4%">ที่</th><th style="width:13%">วัน เดือน ปี</th>${ROLES.map(R=>`<th>${R.label}</th>`).join('')}</tr></thead><tbody>`;
-  list.forEach((r,k)=>{ h+=`<tr><td style="text-align:center">${k+1}</td><td>${esc(thaiDateShort(r.date))}</td>${r.n.map((n,i)=>`<td>${people(n,r.p[i]).map(x=>esc(x.n)+(x.p?' <span style="white-space:nowrap">โทร '+esc(x.p)+'</span>':'')).join('<br>')||'-'}</td>`).join('')}</tr>`; });
+  list.forEach((r,k)=>{ h+=`<tr><td style="text-align:center">${k+1}</td><td>${esc(thaiDateShort(r.date))}</td>${r.n.map((n,i)=>`<td>${people(n,r.p[i]).map(x=>esc(x.n)+(x.p?' <span class="p-tel">โทร '+esc(x.p)+'</span>':'')).join('<br>')||'-'}</td>`).join('')}</tr>`; });
   h+='</tbody></table>';
   doPrint(h);
 }
