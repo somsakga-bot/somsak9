@@ -39,6 +39,7 @@ select,input,textarea{font-family:inherit;font-size:1rem;padding:8px;border:1px 
 .zbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .zbar button{min-width:44px}.zbar b{min-width:52px;text-align:center}
 .hint{font-size:.85rem;color:#555;margin:4px 0}
+#cap{display:block;width:100%;max-width:420px;padding:13px;font-size:1.1rem;font-weight:700;margin:10px 0}
 #tw{overflow-x:auto;overflow-y:hidden;background:#fff;border-radius:10px;box-shadow:0 1px 6px #0003;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 #tz{transform-origin:0 0}
 .mt{border-collapse:collapse;table-layout:fixed;font-size:15px;line-height:1.45}
@@ -51,8 +52,8 @@ select,input,textarea{font-family:inherit;font-size:1rem;padding:8px;border:1px 
 .mt td.ty{color:#fff!important;font-weight:700}
 .mt tr.hot td.dt{animation:hot 1s infinite;font-weight:700;color:#b71c1c}
 @keyframes hot{50%{background:#ffeb3b}}
-.mt .eb{display:flex;gap:8px;margin-top:8px}
-.mt .eb button{padding:9px 11px;font-size:16px;white-space:nowrap}
+.mt .eb{display:flex;gap:5px;margin-top:8px}
+.mt .eb button{padding:9px 8px;font-size:16px;white-space:nowrap}
 .edbar{background:#fff3cd;border:1px solid #e0a800;border-radius:8px;padding:8px 12px;margin:8px 0;font-weight:700}
 /* ปฏิทิน */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:#fff;padding:4px;border-radius:8px}
@@ -98,13 +99,14 @@ select,input,textarea{font-family:inherit;font-size:1rem;padding:8px;border:1px 
 
 <script>
 /* ================== ตั้งค่า ================== */
-const API='https://script.google.com/macros/s/AKfycbzdqN0Yp1bib5f-nyytPhYdfTeXF2PLwWV50yiD5r53q7nMC2ih9FNTbtbulmwk7bg5/exec';   // URL เดิมของระบบภารกิจ (ลงท้าย /exec)
+const API='วาง_URL_WEB_APP_ที่ได้จาก_Apps_Script_ที่นี่';   // URL เดิมของระบบภารกิจ (ลงท้าย /exec)
 const DUTY_PAGE='spk.html';                              // หน้าเวร ศปก. (วางไว้โฟลเดอร์เดียวกัน)
 const BEFORE=120, AFTER=30;                              // กระพริบก่อน 120 นาที ถึงหลัง 30 นาที
 
 const NAME='ภารกิจของผู้บังคับบัญชา',COLOR='#00796b';
 const CMD=['พล.ต.ต.ไพฑูรย์ พิทักษ์ธรรม','พ.ต.อ.บุญสาน สินทอง','พ.ต.อ.ดำรงค์ อ้วนสูงเนิน','พ.ต.อ.คงศักดิ์ บุญสื่อสุวรรณ','พ.ต.อ.ธนกฤษ พาภิรมย์','พ.ต.อ.ภาสกร ทุนทรัพย์','พ.ต.อ.กิตติพงศ์ พันธ์ศรี'];
 const T=[{n:'ร่วมประชุม',c:'#d32f2f'},{n:'ร่วมพิธี',c:'#1565c0'},{n:'ร่วมปฏิบัติ',c:'#2e7d32',d:1},{n:'ร่วมกิจกรรม',c:'#bf4d00',d:1},{n:'ร่วมภารกิจอื่นๆ',c:'#7b1fa2',d:1}];
+const CAP='📷 แคปหน้าจอตารางภารกิจ';
 let D=[],page='home',tab='list',cm=new Date(),selDay=null,flt='',rng='up',zoom=null,err='',ready=false,edit=false,CODE='';   // CODE = รหัสที่ผ่านการตรวจแล้ว เก็บเฉพาะขณะเปิดหน้านี้
 cm.setDate(1);
 const $=s=>document.querySelector(s);
@@ -212,14 +214,14 @@ function render(){
     return;
   }
   const sl=$('#tw')?$('#tw').scrollLeft:0,ms=shown(),past=mine().filter(m=>m.datetime.slice(0,10)<day(0)).length;
-  a.innerHTML=warn+`<div class="bar noprint"><button class="gr" onclick="go('home')">← ย้อนกลับ</button><button onclick="openForm()">+ ลงบันทึกภารกิจ</button><button class="${edit?'rd':'or'}" onclick="toggleEdit()">${edit?'✖ ออกจากโหมดแก้ไข':'✏️ แก้ไขข้อมูล'}</button><button class="gr" onclick="doPrint()">🖨 พิมพ์รายงาน</button>${tab=='list'?'<button class="ln" id="cap" onclick="capture()">📷 แคปหน้าจอ</button>':''}</div>
+  a.innerHTML=warn+`<div class="bar noprint"><button class="gr" onclick="go('home')">← ย้อนกลับ</button><button onclick="openForm()">+ ลงบันทึกภารกิจ</button><button class="${edit?'rd':'or'}" onclick="toggleEdit()">${edit?'✖ ออกจากโหมดแก้ไข':'✏️ แก้ไขข้อมูล'}</button><button class="gr" onclick="doPrint()">🖨 พิมพ์รายงาน</button></div>
   ${edit?'<div class="edbar noprint">🔓 โหมดแก้ไข: กดปุ่ม "แก้ไข" หรือ "ลบ" ในแต่ละรายการได้เลย</div>':''}
   <div class="printonly"><h2>${NAME} ภ.จว.ปราจีนบุรี</h2>${tab=='list'?`<div class="psub">${esc(subTitle())}</div>`:''}</div>
   <h2 class="noprint" style="color:${COLOR};margin:4px 0">${NAME}</h2>
   <div class="bar noprint">${tab=='list'?`<select aria-label="ช่วงวันที่" onchange="rng=this.value;render()">${Object.keys(RNG).map(k=>`<option value="${k}" ${k==rng?'selected':''}>${RNG[k]}</option>`).join('')}</select>`:''}
   <select aria-label="ผู้บังคับบัญชา" onchange="flt=this.value;render()"><option value="">ทุกท่าน</option>${CMD.map(x=>`<option ${x==flt?'selected':''}>${x}</option>`).join('')}</select></div>
   <div class="bar tabs noprint"><button class="${tab=='list'?'on':''}" onclick="tab='list';render()">ตาราง</button><button class="${tab=='cal'?'on':''}" onclick="tab='cal';render()">ปฏิทิน</button></div>
-  ${tab=='list'?`<div id="listbox">${ms.length?`<div class="zbar noprint"><button class="gr" aria-label="ย่อ" onclick="setZoom(zoom-.1)">−</button><b id="zv"></b><button class="gr" aria-label="ขยาย" onclick="setZoom(zoom+.1)">+</button><button class="gr" onclick="setZoom(fit())">พอดีจอ</button></div>
+  ${tab=='list'?`<button class="ln noprint" id="cap" onclick="capture()">${CAP}</button><div id="listbox">${ms.length?`<div class="zbar noprint"><button class="gr" aria-label="ย่อ" onclick="setZoom(zoom-.1)">−</button><b id="zv"></b><button class="gr" aria-label="ขยาย" onclick="setZoom(zoom+.1)">+</button><button class="gr" onclick="setZoom(fit())">พอดีจอ</button></div>
     <div class="hint noprint">เลื่อนซ้าย-ขวา หรือใช้ 2 นิ้วย่อ/ขยายตารางได้ • แตะที่แถวเพื่อแก้ไข ลบ หรือพิมพ์เฉพาะรายการ</div>
     <div id="tw"><div id="ts"><div id="tz" style="width:${TW}px">${tableHTML(ms)}</div></div></div>`:`<div class="card">${ready?'ไม่มีภารกิจในช่วงที่เลือก':'กำลังโหลดข้อมูล...'}</div>`}
     ${rng!='all'&&past?`<div class="hint noprint">มีภารกิจที่ผ่านมาแล้ว ${past} รายการ เลือก "ทั้งหมด" เพื่อดู</div>`:''}</div>`
@@ -319,7 +321,7 @@ function drawTable(ms){
 }
 let shot=null,shotURL='';
 async function capture(){
-  const ms=shown();if(!ms.length)return alert('ไม่มีภารกิจในช่วงที่เลือก');
+  const ms=shown();if(!ms.length)return alert('ไม่มีภารกิจในช่วงที่เลือก กรุณาเลือกช่วงวันที่เป็น "ทั้งหมด" แล้วกดแคปอีกครั้ง');
   const b=$('#cap');b.disabled=true;b.textContent='กำลังแคป...';
   try{
     try{await Promise.race([Promise.all([document.fonts.load('15px Sarabun','กA1'),document.fonts.load('bold 15px Sarabun','กA1')]),new Promise(r=>setTimeout(r,3000))])}catch(e){}
@@ -334,7 +336,7 @@ async function capture(){
     <div class="bar"><button class="gr" onclick="closeForm()">← ย้อนกลับ</button>${can?'<button class="ln" onclick="shareShot()">📤 ส่งต่อ (LINE ฯลฯ)</button>':''}<button onclick="saveShot()">💾 บันทึกภาพ</button>${cp?'<button class="or" onclick="copyShot(this)">📋 คัดลอกภาพ</button>':''}</div>`;
     $('#modal').style.display='block';$('#modal').scrollTop=0;
   }catch(e){alert('แคปตารางไม่สำเร็จ กรุณาลองเลือกช่วงวันที่ให้สั้นลง')}
-  if($('#cap')){$('#cap').disabled=false;$('#cap').textContent='📷 แคปหน้าจอ'}
+  if($('#cap')){$('#cap').disabled=false;$('#cap').textContent=CAP}
 }
 async function shareShot(){try{await navigator.share({files:[shot]})}catch(e){if(e.name!='AbortError')alert('ส่งต่อไม่ได้ กรุณากด "บันทึกภาพ" แทน')}}
 function saveShot(){const a=document.createElement('a');a.href=shotURL;a.download=shot.name;document.body.appendChild(a);a.click();a.remove()}
