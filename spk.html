@@ -406,7 +406,7 @@ function extractPersons(line){
   const persons=[], phones=[];
   let m; RE_PERSON.lastIndex=0;
   while((m=RE_PERSON.exec(s))){
-    const rank=m[1].replace(/\s+/g,'').replace(/หญิง$/,'หญิง ');
+    const rank=m[1].replace(/\s+/g,'').replace(/^ว่าที่/,'ว่าที่ ').replace(/หญิง$/,'หญิง ');
     persons.push({name:(rank+m[2]+(m[3]?' '+m[3]:'')).trim(), phone:'', idx:m.index});
   }
   RE_PHONE.lastIndex=0;
@@ -525,9 +525,34 @@ function parseTable(rows){
     }
     if(!any) continue;
     if(!d && phonesOnly && prev){ for(let r=0;r<5;r++) if(rec.p[r] && !prev.p[r]) prev.p[r]=rec.p[r]; continue; }
-    if(!d && prev && !prev.date) { /* ต่อบรรทัด */ }
+    /* แถวที่ช่องวันที่ว่าง = ผู้เข้าเวรคนถัดไปของวันเดียวกัน ให้ต่อท้ายตำแหน่งเดิม */
+    if(!d && prev && prev.date && map.date>=0 && !row[map.date]){
+      for(let r=0;r<5;r++) if(rec.n[r]){
+        prev.n[r]=prev.n[r]?prev.n[r]+' / '+rec.n[r]:rec.n[r];
+        if(rec.p[r]) prev.p[r]=prev.p[r]?prev.p[r]+' / '+rec.p[r]:rec.p[r];
+      }
+      continue;
+    }
     recs.push(rec); prev=rec;
   }
+  return recs.filter(r=>!isEmptyRec(r));
+}
+
+/* ตารางที่มีแค่คู่ "วันที่ | ชื่อ" (อาจมีหลายคู่ในแถวเดียว) ใช้ตำแหน่งเวรจากหัวเรื่องเหนือตาราง */
+function parseDatePairs(rows,role){
+  const recs=[];
+  rows.forEach(row=>{
+    let cur=null;
+    row.forEach(c=>{
+      const t=normDigits(c).trim(); if(!t) return;
+      const ex=extractPersons(t), d=findDate(t);
+      if(d){ cur=newRec(d.iso); recs.push(cur); }
+      if(cur) ex.persons.forEach(p=>{
+        cur.n[role]=cur.n[role]?cur.n[role]+' / '+p.name:p.name;
+        if(p.phone) cur.p[role]=cur.p[role]?cur.p[role]+' / '+p.phone:p.phone;
+      });
+    });
+  });
   return recs.filter(r=>!isEmptyRec(r));
 }
 
@@ -831,19 +856,23 @@ async function readDocx(file){
   await loadScript(LIBS.mammoth);
   const res=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()});
   const doc=new DOMParser().parseFromString(res.value,'text/html');
-  let recs=[], lines=[];
+  let recs=[], lines=[], titleRole=-1;
   const cellText=td=>[...td.querySelectorAll('p')].map(p=>p.textContent.trim()).filter(Boolean).join(' ')||td.textContent.trim();
   [...doc.body.children].forEach(el=>{
     if(el.tagName==='TABLE'){
       const rows=[...el.querySelectorAll('tr')].map(tr=>[...tr.children].map(cellText));
       const hasHeader=rows.slice(0,20).some(r=>mapHeader(r).count>=2);
+      const pairs=!hasHeader && titleRole>=0 ? parseDatePairs(rows,titleRole) : [];
       if(hasHeader) recs=recs.concat(parseTable(rows));
+      else if(pairs.length) recs=recs.concat(pairs);
       else rows.forEach(r=>lines.push(r.filter(Boolean).join('   ')));
     } else {
+      const tr=detectRole(el.textContent); if(tr>=0) titleRole=tr;
       el.textContent.split('\n').forEach(t=>lines.push(t));
     }
   });
-  return recs.concat(parseLines(lines));
+  /* อ่านจากตารางได้แล้ว ไม่ต้องอ่านหัวเรื่อง/ลายเซ็นท้ายตาราง */
+  return recs.length?recs:parseLines(lines);
 }
 async function readPdf(file){
   await loadScript(LIBS.pdf);
