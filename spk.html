@@ -323,8 +323,8 @@ footer{background:var(--navy);color:#cbd5e1;text-align:center;font-size:13px;pad
 
 <script>
 /* ================== ตั้งค่า ================== */
-const API_URL  = 'https://script.google.com/macros/s/AKfycbyy-yvpAhk2KjSaTyr-RhO8j-G_LFw5OgrpDCwT2cfOaFZ0ljwAmXaGze2fFVLVHFIsIA/exec';
-const SHEET_URL = 'https://script.google.com/macros/s/AKfycbyy-yvpAhk2KjSaTyr-RhO8j-G_LFw5OgrpDCwT2cfOaFZ0ljwAmXaGze2fFVLVHFIsIA/exec';
+const API_URL  = 'ใส่_URL_ของ_Apps_Script_Web_App_ที่ลงท้ายด้วย_/exec';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1yxsTStc5wmFrL66ZQjv9A3hiiEptIE3rYQq4YweNW7Y/edit';
 const LOGO_URL = '';            // ใส่ลิงก์ภาพโลโก้ (ถ้ามี) เช่น 'logo.png'
 const REFRESH_MS = 60 * 1000;   // อัปเดตข้อมูลทุก 1 นาที
 
@@ -515,6 +515,11 @@ function parseTable(rows){
   for(let i=0;i<Math.min(rows.length,20);i++){ const mp=mapHeader(rows[i]); if(mp.count>=2){h=i;map=mp;break;} }
   if(h<0) return parseLines(rows.map(r=>r.filter(Boolean).join('   ')));
 
+  /* หัวตาราง 2 ชั้น: ช่อง "วันปฏิบัติหน้าที่" อยู่แถวบนของชื่อตำแหน่ง */
+  for(let k=h-1;k>=0&&k>=h-2&&map.date<0;k--){
+    const j=rows[k].findIndex(c=>c.length<30 && /วันปฏิบัติ|วัน\s?เดือน|วันที่|ว\/ด\/ป|ว\.ด\.ป/.test(c));
+    if(j>=0 && !map.role.includes(j)) map.date=j;
+  }
   let start=h+1;
   // หัวตารางแถวที่ 2 (เช่น "ยศ ชื่อ สกุล" | "เบอร์โทร")
   if(rows[start] && rows[start].some(c=>/โทร|เบอร์/.test(c)) && !rows[start].some(c=>extractPersons(c).persons.length)){
@@ -528,6 +533,7 @@ function parseTable(rows){
   const recs=[]; let prev=null;
   for(let i=start;i<rows.length;i++){
     const row=rows[i]; if(!row.some(Boolean)) continue;
+    if(row.some(c=>/^ตรวจ(แล้ว|ถูกต้อง)/.test(c))) break;   // ถึงส่วนลงชื่อท้ายตาราง
     let d=null;
     if(map.date>=0 && row[map.date]) d=findDate(row[map.date]);
     if(!d) d=findDate(row.join('  '));
@@ -593,7 +599,7 @@ function mergeRecs(list){
 /* ---------- ข้อความสำหรับคัดลอก/ส่งต่อ ---------- */
 function buildDayText(rec, iso){
   const L=[];
-  L.push('🚔เรียนผู้บังคับบัญชาเพื่อโปรดทราบ เวร ศปก. ภ.จว.ปราจีนบุรี');
+  L.push('🚔 เวร ศปก. ภ.จว.ปราจีนบุรี');
   L.push('ประจำ'+thaiDate(iso));
   L.push('');
   ROLES.forEach((R,i)=>{
@@ -875,7 +881,17 @@ async function readExcel(file){
   let recs=[];
   wb.SheetNames.forEach(n=>{
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}).map(r=>r.map(cellStr));
-    recs=recs.concat(parseTable(rows));
+    const txt=rows.map(r=>r.map(c=>String(c)));
+    let got=[];
+    if(!txt.slice(0,20).some(r=>mapHeader(r).count>=2)){
+      /* แผ่นงานที่มีแค่คู่ "วันที่ | ชื่อ": ดูตำแหน่งจากหัวเรื่องเหนือตาราง หรือชื่อแผ่นงาน */
+      const first=txt.findIndex(r=>r.some(c=>findDate(c)) && r.some(c=>extractPersons(c).persons.length));
+      let role=-1;
+      txt.slice(0,Math.max(first,0)).forEach(r=>r.forEach(c=>{ const x=detectRole(c); if(x>=0) role=x; }));
+      if(role<0) role=detectRole(n);
+      if(role>=0) got=parseDatePairs(txt,role);
+    }
+    recs=recs.concat(got.length?got:parseTable(rows));
   });
   return recs;
 }
