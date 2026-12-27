@@ -413,7 +413,7 @@ function detectRole(t){
   const s=String(t||'').replace(/\s+/g,'');
   if(/ผู้ช่วยเวร|ผช\.?เวร|ผู้ช่วย/.test(s)) return 1;
   if(/ชั้นผู้ใหญ่|ชั้นผญ/.test(s)) return 0;
-  if(/นายตำรวจเวรอำนวยการ|นายตำรวจเวร|ตร\.เวรอำนวยการ/.test(s)) return 2;
+  if(/ผู้ตรวจเวร|นายตำรวจเวรอำนวยการ|นายตำรวจเวร|ตร\.เวรอำนวยการ/.test(s)) return 2;
   if(/นายร้อยตำรวจเวร|นายร้อยเวร|ร้อยเวร|ร\.ต\.เวร/.test(s)) return 3;
   if(/รักษาการณ์|รักษาการ|เวรยาม/.test(s)) return 4;
   return -1;
@@ -591,9 +591,77 @@ function mergeRecs(list){
     if(!r.date){ out.push(r); return; }
     const ex=by[r.date];
     if(!ex){ by[r.date]=r; out.push(r); return; }
+    if(r.fix) ex.fix=(ex.fix||[]).concat(r.fix);
     for(let i=0;i<5;i++){ if(!ex.n[i]&&r.n[i]){ex.n[i]=r.n[i];ex.p[i]=r.p[i];} else if(ex.n[i]&&!ex.p[i]&&r.p[i]&&ex.n[i]===r.n[i]) ex.p[i]=r.p[i]; }
   });
   return out.sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1);
+}
+
+/* ---------- ยึดรายชื่อ ธันวาคม 2569 (ตรวจถูกต้องแล้ว) เป็นหลัก ---------- */
+const MASTER_MONTH='2026-12';   // ธันวาคม 2569
+const MAX_TYPO=4;               // ผิดไม่เกิน 4 ตัว ถือเป็นบุคคลเดียวกัน
+const RE_RANK_HEAD=new RegExp('^'+RANK_SRC);
+const fullKey=n=>normDigits(n).replace(/[\s.]/g,'');
+const bareKey=n=>fullKey(normDigits(n).trim().replace(RE_RANK_HEAD,''));
+/* จำนวนตัวอักษรที่ต่างกัน (ตก เกิน สะกดผิด สลับตัว) */
+function typoCount(a,b){
+  const d=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]);
+  for(let j=0;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[a.length][b.length];
+}
+/* บัญชีรายชื่อหลัก: ชื่อ เบอร์ และตำแหน่งที่เคยปฏิบัติในเดือน ธ.ค. 69 */
+function buildRoster(recs){
+  const by=new Map();
+  recs.filter(r=>r.date.startsWith(MASTER_MONTH)).forEach(r=>r.n.forEach((n,i)=>people(n,r.p[i]).forEach(x=>{
+    const k=fullKey(x.n); if(!k||k==='-') return;
+    let m=by.get(k); if(!m){ m={n:x.n,p:'',key:k,bare:bareKey(x.n),roles:new Set()}; by.set(k,m); }
+    m.roles.add(i); if(x.p) m.p=x.p;
+  })));
+  return [...by.values()];
+}
+function findPerson(name,roster){
+  const ranked=RE_RANK_HEAD.test(normDigits(name).trim()), q=ranked?fullKey(name):bareKey(name);
+  let best=MAX_TYPO+1, hits=[];
+  roster.forEach(m=>{
+    const d=typoCount(q,ranked?m.key:m.bare);
+    if(d<best){ best=d; hits=[m]; } else if(d===best && d<=MAX_TYPO) hits.push(m);
+  });
+  return {person:hits.length===1?hits[0]:null, unsure:hits.length>1?hits.map(m=>m.n):null};
+}
+/* แก้ชื่อ เบอร์ และตำแหน่งให้ตรงกับบัญชีหลัก (ไม่แตะวันที่) คืนค่าเป็นรายการสิ่งที่ปรับ */
+function applyRoster(rec,roster){
+  if(!roster.length || String(rec.date).startsWith(MASTER_MONTH)) return [];
+  const slots=[[],[],[],[],[]], fix=[];
+  rec.n.forEach((n,i)=>people(n,rec.p[i]).forEach(x=>{
+    if(x.n==='-'){ slots[i].push(x); return; }
+    const {person:m,unsure}=findPerson(x.n,roster);
+    let to=i, nm=x.n, ph=x.p;
+    if(m){
+      nm=m.n; ph=m.p||x.p;
+      if(!m.roles.has(i)){
+        if(m.roles.size===1){ to=[...m.roles][0]; fix.push('ย้าย '+nm+' จาก "'+ROLES[i].label+'" ไป "'+ROLES[to].label+'"'); }
+        else fix.push('โปรดตรวจตำแหน่งของ '+nm);
+      }
+      if(nm!==x.n) fix.push('แก้ชื่อ '+x.n+' → '+nm);
+      if(x.p && ph!==x.p) fix.push('ใช้เบอร์เดิมของ '+nm+' '+ph+' (ในไฟล์ '+x.p+')');
+    } else if(unsure) fix.push('โปรดตรวจ '+x.n+' คล้ายหลายคน: '+unsure.join(', '));
+    else fix.push('ชื่อใหม่ ไม่พบใน ธ.ค. 69: '+x.n);
+    slots[to].push({n:nm,p:ph});
+  }));
+  slots.forEach((ps,i)=>{
+    rec.n[i]=ps.map(x=>x.n).join(' / ');
+    rec.p[i]=ps.some(x=>x.p)?ps.map(x=>x.p||'-').join(' / '):'';
+  });
+  return fix;
+}
+
+/* รายชื่อที่ยังไม่มีเบอร์โทร (เว้นว่างไว้ได้ แต่ต้องเตือน) */
+function noPhone(rec){
+  return rec.n.flatMap((n,i)=>people(n,rec.p[i]).filter(x=>x.n!=='-'&&!x.p).map(x=>x.n));
 }
 
 /* ---------- ข้อความสำหรับคัดลอก/ส่งต่อ ---------- */
@@ -834,6 +902,11 @@ async function saveEdit(){
   const rec={id:editId,date,n:[],p:[],note:$('eNote').value.trim()};
   for(let i=0;i<5;i++){ rec.n.push($('en'+i).value.trim()); rec.p.push(fmtPhone($('ep'+i).value)); }
   if(rec.n.every(x=>!x)){ toast('กรุณากรอกชื่อผู้เข้าเวรอย่างน้อย 1 ตำแหน่ง'); return; }
+  const adj={date,n:[...rec.n],p:[...rec.p]}, fix=applyRoster(adj,buildRoster(records));
+  if((adj.n.join('|')!==rec.n.join('|')||adj.p.join('|')!==rec.p.join('|')) &&
+     confirm('ปรับให้ตรงกับรายชื่อ ธ.ค. 69 หรือไม่?\n\n'+fix.join('\n')+'\n\nตกลง = ปรับตาม ธ.ค. 69\nยกเลิก = บันทึกตามที่พิมพ์')){ rec.n=adj.n; rec.p=adj.p; }
+  const miss=noPhone(rec);
+  if(miss.length && !confirm('⚠️ ยังไม่มีเบอร์โทร:\n'+miss.join('\n')+'\n\nต้องการบันทึกโดยเว้นว่างไว้ก่อนหรือไม่?')) return;
   const dup=records.find(r=>r.date===date && r.id!==editId);
   if(dup && !confirm('มีข้อมูลเวรของ'+thaiDate(date)+' อยู่แล้ว\nต้องการบันทึกทับหรือไม่?')) return;
   if(dup && !editId) rec.id=dup.id;
@@ -991,6 +1064,9 @@ function fillPhones(list){
 function addImport(list){
   if(!list.length) return;
   fillPhones(list);
+  const roster=buildRoster(records);
+  list.forEach(r=>{ r.fix=applyRoster(r,roster); });
+  if(!roster.length) alert('ไม่พบข้อมูลเดือน ธ.ค. 69 ในระบบ จึงยังไม่ได้เทียบรายชื่อ\nกรุณากดอัปเดตข้อมูลแล้วนำเข้าใหม่');
   importRecs=mergeRecs(importRecs.concat(list)).map(r=>Object.assign({use:true},r));
   renderImport();
   toast('อ่านข้อมูลได้ '+list.length+' วัน กรุณาตรวจสอบก่อนบันทึก',3000);
@@ -1015,9 +1091,10 @@ function renderImport(){
       <span style="font-weight:700;font-size:14px">${r.date?esc(thaiDateShort(r.date)):''}</span>
       ${!r.date?'<span class="err">⚠️ กรุณาระบุวันที่</span>':exists?'<span class="warn">มีข้อมูลวันนี้แล้ว → จะบันทึกทับ</span>':''}
       <button class="btn sm ghost" style="margin-left:auto" onclick="syncImport();importRecs.splice(${k},1);renderImport()">✕</button>
-    </div><div class="pv-b">${ROLES.map((R,i)=>`<div class="fr"><label style="color:${R.color}">${R.label}</label><div class="two">
+    </div><div class="pv-b">${noPhone(r).length?`<div class="note-row" style="margin-bottom:8px;color:#b91c1c;font-weight:700">⚠️ ยังไม่มีเบอร์โทร: ${esc(noPhone(r).join(', '))}</div>`:''}${r.fix&&r.fix.length?`<div class="note-row" style="margin-bottom:8px">${r.fix.map(esc).join('<br>')}</div>`:''}${ROLES.map((R,i)=>`<div class="fr"><label style="color:${R.color}">${R.label}</label><div class="two">
       <input id="i${k}n${i}" value="${esc(r.n[i])}" placeholder="ยศ ชื่อ นามสกุล"><input id="i${k}p${i}" value="${esc(r.p[i])}" placeholder="เบอร์โทร" inputmode="tel"></div></div>`).join('')}</div></div>`;
   }).join('');
+  document.querySelectorAll('#pvList .two input').forEach(el=>el.onchange=()=>{ syncImport(); renderImport(); });
 }
 function clearImport(){ importRecs=[]; renderImport(); $('pasteIn').value=''; }
 async function saveImport(){
@@ -1027,7 +1104,8 @@ async function saveImport(){
   const noDate=list.filter(r=>!r.date);
   if(noDate.length){ toast('มี '+noDate.length+' รายการที่ยังไม่ระบุวันที่',3500); renderImport(); return; }
   const over=list.filter(r=>records.some(x=>x.date===r.date)).length;
-  if(!confirm('บันทึก '+list.length+' วัน ลงระบบ'+(over?'\n(บันทึกทับข้อมูลเดิม '+over+' วัน)':'')+' ?')) return;
+  const miss=[...new Set(list.flatMap(noPhone))];
+  if(!confirm((miss.length?'⚠️ ยังไม่มีเบอร์โทร '+miss.length+' นาย (เว้นว่างไว้ก่อน):\n'+miss.join('\n')+'\n\n':'')+'บันทึก '+list.length+' วัน ลงระบบ'+(over?'\n(บันทึกทับข้อมูลเดิม '+over+' วัน)':'')+' ?')) return;
   busy(true,'กำลังบันทึก '+list.length+' รายการ...');
   try{
     const res=await apiPost({action:'import',records:list.map(r=>({date:r.date,n:r.n,p:r.p,note:r.note||''}))});
